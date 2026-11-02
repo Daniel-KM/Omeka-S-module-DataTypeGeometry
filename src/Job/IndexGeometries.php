@@ -48,6 +48,16 @@ class IndexGeometries extends AbstractJob
             return;
         }
 
+        $needAnnotate = strpos($processMode, 'annotations') === 0
+            || $processMode === 'cartography';
+        if ($needAnnotate && !$this->hasAnnotate()) {
+            $this->logger->err(
+                'The task "{task}" requires the module Annotate.', // @translate
+                ['task' => $processMode]
+            );
+            return;
+        }
+
         switch ($processMode) {
             case 'resources reindex':
             case 'resources geometry':
@@ -58,7 +68,7 @@ class IndexGeometries extends AbstractJob
                 $updateValues = strpos($processMode, 'reindex') === false;
                 $isAnnotation = strpos($processMode, 'annotations') !== false;
                 $isGeography = strpos($processMode, 'geography') !== false;
-                if (!$this->checkBefore([['isGeography' => $isGeography]])) {
+                if (!$this->checkBefore(['isGeography' => null])) {
                     return;
                 }
                 $this->reindex([
@@ -68,7 +78,7 @@ class IndexGeometries extends AbstractJob
                 ]);
                 break;
             case 'cartography':
-                if (!$this->checkBefore([['isGeography' => null]])) {
+                if (!$this->checkBefore(['isGeography' => null])) {
                     return;
                 }
                 $this->indexCartographyTargets();
@@ -92,20 +102,35 @@ class IndexGeometries extends AbstractJob
                 $this->truncate();
                 break;
             case 'common':
-                $this->truncate();
+                // Reindex all without modification of the values.
+                if (!$this->checkBefore(['isGeography' => null])) {
+                    return;
+                }
                 $this->reindex([
-                    'updateValues' => true,
+                    'updateValues' => false,
                     'isAnnotation' => false,
                     'isGeography' => false,
                 ]);
-                $this->reindex([
-                    'updateValues' => true,
-                    'isAnnotation' => true,
-                    'isGeography' => false,
-                ]);
-                $this->indexCartographyTargets();
+                if ($this->hasAnnotate()) {
+                    $this->reindex([
+                        'updateValues' => false,
+                        'isAnnotation' => true,
+                        'isGeography' => false,
+                    ]);
+                    $this->indexCartographyTargets();
+                }
                 break;
         }
+    }
+
+    /**
+     * Check if the module Annotate is available (table of annotation parts).
+     */
+    protected function hasAnnotate(): bool
+    {
+        return (bool) $this->connection
+            ->executeQuery('SHOW TABLES LIKE "annotation_value"')
+            ->fetchOne();
     }
 
     protected function truncate(): void
@@ -182,19 +207,10 @@ class IndexGeometries extends AbstractJob
             $connection->executeStatement($sql);
         }
 
-        // When the values are forced to a data type, all data types are indexed
-        // in one table.
-        if (!$updateValues) {
-            $dataTypes = '"geography", "geometry"';
-            $tables = [$dataType => $tables[$dataType]];
-        }
-
+        // Each data type is indexed in its table. When the values were updated,
+        // they all have the same data type, so they are all in its table.
         foreach ($tables as $dataType => $table) {
-            // When the values are simply reindexed, each data type is indexed
-            // in its table.
-            if ($updateValues) {
-                $dataTypes = '"' . $dataType . '"';
-            }
+            $dataTypes = '"' . $dataType . '"';
 
             // Insert without srid like a standard save, so the axis order of a
             // geographic srid is never applied to the wkt (MySQL 8).
