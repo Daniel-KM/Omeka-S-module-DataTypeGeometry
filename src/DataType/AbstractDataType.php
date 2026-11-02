@@ -41,6 +41,7 @@ abstract class AbstractDataType extends BaseAbstractDataType implements DataType
     public function hydrate(array $valueObject, Value $value, AbstractEntityAdapter $adapter): void
     {
         $string = strtoupper(preg_replace('/ {2,}/', ' ', trim((string) $valueObject['@value'])));
+        $string = $this->normalizeWkt($string);
         $value->setValue($string);
         $value->setLang(null);
         $value->setUri(null);
@@ -101,7 +102,7 @@ abstract class AbstractDataType extends BaseAbstractDataType implements DataType
      */
     public function parseGeometry($value): ?array
     {
-        $value = strtoupper((string) $value);
+        $value = $this->normalizeWkt(strtoupper((string) $value));
         try {
             $geometry = new GeoWktParser($value);
             $geometry = $geometry->parse();
@@ -109,6 +110,25 @@ abstract class AbstractDataType extends BaseAbstractDataType implements DataType
             return null;
         }
         return $geometry;
+    }
+
+    /**
+     * Normalize a wkt into the syntax supported by the wkt parser.
+     *
+     * The points of a multipoint may be wrapped with parentheses, but the
+     * parser does not support it, so "MULTIPOINT((0 0),(1 1))" is converted
+     * into "MULTIPOINT(0 0,1 1)". Other geometries are unchanged.
+     */
+    public function normalizeWkt(string $wkt): string
+    {
+        return preg_replace_callback(
+            '~(MULTIPOINT\s*(?:ZM|Z|M)?\s*)\(((?:\s*(?:\([^()]*\)|[^(),]+)\s*,)*\s*(?:\([^()]*\)|[^(),]+)\s*)\)~i',
+            fn (array $matches): string => $matches[1] . '(' . implode(',', array_map(
+                fn (string $point): string => trim($point, " \t\n\r()"),
+                explode(',', $matches[2])
+            )) . ')',
+            $wkt
+        );
     }
 
     public function valueAnnotationPrepareForm(PhpRenderer $view): void

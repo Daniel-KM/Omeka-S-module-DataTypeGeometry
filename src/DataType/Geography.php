@@ -91,6 +91,7 @@ class Geography extends AbstractDataType
         } elseif (is_object($value) && $value instanceof ValueRepresentation) {
             $value = (string) $value->value();
         }
+        $value = $this->normalizeWkt((string) $value);
         try {
             $geo = new GeographyType();
             return $geo
