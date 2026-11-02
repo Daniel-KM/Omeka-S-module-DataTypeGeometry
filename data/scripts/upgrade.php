@@ -130,3 +130,33 @@ if (version_compare($oldVersion, '3.4.4', '<')) {
     );
     $messenger->addWarning($message);
 }
+
+if (version_compare($oldVersion, '3.4.9', '<')) {
+    // The previous reindex stored the geographies in the table of geometries
+    // and the job "common" converted all values into geometries, so rebuild
+    // the indexes, without modification of the values.
+    $job = $services->get('Common\UpgradeJobDispatch')(
+        \DataTypeGeometry\Job\IndexGeometries::class,
+        ['process_mode' => 'common'],
+        [dirname(__DIR__, 2) . '/src/Job/IndexGeometries.php']
+    );
+    $urlPlugin = $services->get('ViewHelperManager')->get('url');
+    $message = new PsrMessage(
+        'The geometric indexes were wrongly rebuilt by the previous jobs, so they are rebuilt in background (job {link_job}#{job_id}{link_end}, {link_log}logs{link_end}).', // @translate
+        [
+            'link_job' => sprintf('<a href="%s">', htmlspecialchars($urlPlugin('admin/id', ['controller' => 'job', 'id' => $job->getId()]))),
+            'job_id' => $job->getId(),
+            'link_end' => '</a>',
+            'link_log' => class_exists('Log\Module', false)
+                ? sprintf('<a href="%1$s">', htmlspecialchars($urlPlugin('admin/default', ['controller' => 'log'], ['query' => ['job_id' => $job->getId()]])))
+                : sprintf('<a href="%1$s" target="_blank" rel="noopener noreferrer">', htmlspecialchars($urlPlugin('admin/id', ['controller' => 'job', 'action' => 'log', 'id' => $job->getId()]))),
+        ]
+    );
+    $message->setEscapeHtml(false);
+    $messenger->addWarning($message);
+
+    $message = new PsrMessage(
+        'The jobs of the config form were grouped. The job "Reindex all" does not modify the values any more: use the jobs "Convert" to set them as geometry or geography.' // @translate
+    );
+    $messenger->addSuccess($message);
+}
