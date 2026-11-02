@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-31 00:00+0000\n"
-"PO-Revision-Date: 2026-08-31 00:00+0000\n"
+"POT-Creation-Date: 2026-11-02 00:00+0000\n"
+"PO-Revision-Date: 2026-11-02 00:00+0000\n"
 "Last-Translator: Daniel Berthereau <Daniel.fr@Berthereau.net>\n"
 "Language-Team: \n"
 "Language: fr\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: Poedit 3.6\n"
 
-#: data/scripts/upgrade.php:29 Module.php:78
+#: data/scripts/upgrade.php:29 Module.php:111
 #, php-format
 msgid "The module %1$s should be upgraded to version %2$s or later."
 msgstr "Le module %1$s doit être mis à niveau à la version %2$s ou ultérieure."
@@ -26,67 +26,85 @@ msgstr "Le module %1$s doit être mis à niveau à la version %2$s ou ultérieur
 msgid "Missing requirement. Unable to upgrade."
 msgstr "Pré-requis absent. Impossible de mettre à jour."
 
-#: Module.php:291
+#: Module.php:58
+#, php-format
 msgid ""
-"Use \"Batch edit items\" to convert coordinates to/from mapping markers "
-"(require module Mapping)."
+"The module \"%1$s\" requires the module \"%2$s\", version %3$s or later."
 msgstr ""
-"Utiliser le traitement en lot pour convertir des coordonnées vers/depuis des "
-"marqueurs cartographiques (nécessite le module Mapping)."
+"Le module « %1$s » nécessite le module « %2$s », version %3$s ou ultérieure."
 
-#: Module.php:294
-msgid "The jobs below are useless without module Cartography."
-msgstr "Les métiers ci-dessous sont inutiles sans le module Cartographie."
-
-#: Module.php:296
-msgid ""
-"Reindex geometries or resources and annotations as geometry or geography."
-msgstr ""
-"Réindexer les géométries ou les ressources et les annotations en tant que "
-"géométrie ou géographie."
-
-#: Module.php:319
+#: Module.php:345
 msgid "Process"
 msgstr "Traitement"
 
-#: Module.php:424
+#: Module.php:450
 msgid "Geographic coordinates"
 msgstr "Coordonnées géographiques"
 
-#: Module.php:426
+#: Module.php:452
 #, php-format
 msgid "Within %1$s %2$s of point %3$s %4$s"
 msgstr "Jusqu’à %1$s %2$s du point %3$s %4$s"
 
-#: Module.php:430
+#: Module.php:456
 msgid "Geometric coordinates"
 msgstr "Coordonnées géométriques"
 
-#: Module.php:432
+#: Module.php:458
 #, php-format
 msgid "Within %1$s pixels of point x: %2$s, y: %3$s"
 msgstr "À moins de %1$s pixels du point x : %2$s, y : %3$s"
 
-#: Module.php:436
+#: Module.php:462
 msgid "Map box"
 msgstr "Boîte"
 
-#: Module.php:438 Module.php:444
+#: Module.php:464 Module.php:470
 #, php-format
 msgid "Within box %1$s,%2$s/%3$s,%4$s"
 msgstr "Dans la boîte %1$s,%2$s/%3$s,%4$s"
 
-#: Module.php:442
+#: Module.php:468
 msgid "Box"
 msgstr "Boîte"
 
-#: Module.php:448
+#: Module.php:474
 msgid "Within area"
 msgstr "Dans une zone"
 
-#: Module.php:451
+#: Module.php:477
 msgid "Within zone"
 msgstr "Dans la zone"
+
+#: src/Form/ConfigForm.php:235
+msgid "Geometries"
+msgstr "Géométries"
+
+#: src/Form/ConfigForm.php:236
+msgid "Geographies"
+msgstr "Géographies"
+
+#: src/Form/ConfigForm.php:253
+msgid "Data type"
+msgstr "Type de données"
+
+#: src/Form/ConfigForm.php:255
+msgid "Indexed values"
+msgstr "Valeurs indexées"
+
+#: src/Form/ConfigForm.php:260
+msgid "All geometric values are indexed."
+msgstr "Toutes les valeurs géométriques sont indexées."
+
+#: src/Form/ConfigForm.php:261
+msgid ""
+"Some geometric values are not indexed, so they are not found by the "
+"geographic search. Run the job \"Reindex all\", then check the malformed "
+"values in its logs."
+msgstr ""
+"Des valeurs géométriques ne sont pas indexées : la recherche géographique ne "
+"les trouve pas. Lancez la tâche « Tout réindexer », puis vérifiez les "
+"valeurs mal formées dans ses journaux."
 
 #: data/scripts/upgrade.php:48
 msgid "You should reindex your geometries in the config of this module."
@@ -152,7 +170,27 @@ msgstr ""
 "toujours une chaîne de caractères, et non plus un tableau. Vérifiez la "
 "compatibilité avec vos outils externes si nécessaire."
 
-#: Module.php:141
+#: data/scripts/upgrade.php:145
+msgid ""
+"The geometric indexes were wrongly rebuilt by the previous jobs, so they are "
+"rebuilt in background (job {link_job}#{job_id}{link_end}, {link_log}"
+"logs{link_end})."
+msgstr ""
+"Les index géométriques ont été mal reconstruits par les tâches précédentes : "
+"ils sont reconstruits en arrière-plan (tâche {link_job}#{job_id}{link_end}, "
+"{link_log}journaux{link_end})."
+
+#: data/scripts/upgrade.php:159
+msgid ""
+"The jobs of the config form were grouped. The job \"Reindex all\" does not "
+"modify the values any more: use the jobs \"Convert\" to set them as geometry "
+"or geography."
+msgstr ""
+"Les tâches du formulaire de configuration ont été regroupées. La tâche "
+"« Tout réindexer » ne modifie plus les valeurs : utilisez les tâches "
+"« Conversion » pour les définir comme géométrie ou géographie."
+
+#: Module.php:174
 msgid ""
 "Your database does not support advanced spatial search. See the minimum "
 "requirements in readme."
@@ -160,7 +198,7 @@ msgstr ""
 "Votre base de données ne supporte pas la recherche spatiale avancée. Voir "
 "les exigences minimales dans le readme."
 
-#: Module.php:148
+#: Module.php:181
 msgid ""
 "Your database does not support modern spatial indexing. It has no impact in "
 "common cases. See the minimum requirements in readme."
@@ -169,7 +207,7 @@ msgstr ""
 "Cela n’a pas d’impact dans les cas les plus courants. Voir les exigences "
 "minimales dans le fichier readme."
 
-#: Module.php:287
+#: Module.php:320
 msgid ""
 "Your database does not support full advanced spatial search. See the minimum "
 "requirements in readme."
@@ -177,11 +215,11 @@ msgstr ""
 "Votre base de données ne supporte pas la recherche spatiale avancée. Voir "
 "les exigences minimales dans le fichier readme."
 
-#: Module.php:320
+#: Module.php:346
 msgid "No job launched."
 msgstr "Aucune tâche lancée."
 
-#: Module.php:332
+#: Module.php:358
 msgid ""
 "Processing in background (job {link_job}#{job_id}{link_end}, {link_log}"
 "logs{link_end})."
@@ -189,44 +227,44 @@ msgstr ""
 "Traitement en arrière-plan (tâche {link_job}#{job_id}{link_end}, {link_log}"
 "journaux{link_end})."
 
-#: Module.php:481 src/Form/BatchEditFieldset.php:17
+#: Module.php:507 src/Form/BatchEditFieldset.php:17
 msgid "Geometry and geography"
 msgstr "Géométrie et géographie"
 
-#: Module.php:492 src/Form/BatchEditFieldset.php:84
+#: Module.php:518 src/Form/BatchEditFieldset.php:84
 msgid "Copy coordinates to mapping markers"
 msgstr "Copier les coordonnées en points dans la carte"
 
-#: Module.php:493 src/Form/BatchEditFieldset.php:85
+#: Module.php:519 src/Form/BatchEditFieldset.php:85
 msgid "Copy mapping markers to coordinates"
 msgstr "Copier les points de la carte en coordonnées"
 
-#: Module.php:496 src/Form/BatchEditFieldset.php:86
+#: Module.php:522 src/Form/BatchEditFieldset.php:86
 msgid "Create coordinates values from table"
 msgstr "Créer des coordonnées à partir d’une table"
 
-#: Module.php:498 src/Form/BatchEditFieldset.php:87
+#: Module.php:524 src/Form/BatchEditFieldset.php:87
 msgid "Create geographic annotations from table (module Cartography)"
 msgstr "Créer des marqueurs à partir d’une table (module Cartography)"
 
-#: Module.php:501 src/Form/BatchEditFieldset.php:88
+#: Module.php:527 src/Form/BatchEditFieldset.php:88
 msgid "Create markers from table (module Mapping)"
 msgstr "Créer des marqueurs à partir d’une table (module Mapping)"
 
-#: Module.php:507 Module.php:512
+#: Module.php:533 Module.php:538
 msgid "Properties to convert from literal to geometric data"
 msgstr ""
 "Propriétés pour convertir des valeurs textuelles en données géométriques"
 
-#: Module.php:525
+#: Module.php:551
 msgid "Use a table to get coordinates from locations"
 msgstr "Utiliser une table pour préparer les coordonnées à partir des lieux"
 
-#: Module.php:533
+#: Module.php:559
 msgid "Select a table…"
 msgstr "Choisissez une table…"
 
-#: Module.php:588
+#: Module.php:614
 msgid ""
 "Your database does not support the function `regexp_substr`. Upgrade it to "
 "MariaDB 10.0.5 or MySQL 8.0."
@@ -234,27 +272,27 @@ msgstr ""
 "Votre base de données ne supporte pas la fonction `regexp_substr`. Mettez-la "
 "à niveau vers MariaDB 10.0.5 ou MySQL 8.0."
 
-#: Module.php:603
+#: Module.php:629
 msgid "No source property set for conversion of geometric or geographic data."
 msgstr ""
 "Aucune propriété source n’a été défini pour la conversion des données "
 "géométriques ou géographiques."
 
-#: Module.php:612
+#: Module.php:638
 msgid ""
 "Invalid source properties set for conversion of geometric or geographic data."
 msgstr ""
 "Les propriétés sources définies pour la conversion des données géométriques "
 "ou géographiques sont incorrectes."
 
-#: Module.php:623
+#: Module.php:649
 msgid ""
 "A destination property is needed to convert geometric or geographic data."
 msgstr ""
 "Une propriété destination doit être définie pour la conversion des données "
 "géométriques ou géographiques."
 
-#: Module.php:634
+#: Module.php:660
 msgid ""
 "Invalid destination property set for conversion of geometric or geographic "
 "data."
@@ -262,27 +300,39 @@ msgstr ""
 "La propriété destination définie pour la conversion des données géométriques "
 "ou géographiques est incorrecte."
 
-#: Module.php:647
+#: Module.php:673
 msgid "A table must be selected to resolve coordinates."
 msgstr "Une table doit être définie pour convertir en coordonnées."
 
-#: Module.php:791
+#: Module.php:817 src/Job/ResolveCartographyFromTable.php:43
 msgid "Table \"{table}\" not found."
 msgstr "Table « {table} » non trouvée."
 
-#: src/Job/IndexGeometries.php:46
+#: Module.php:1388
+msgid ""
+"The value \"{value}\" is not supported by the data type \"{data_type}\": use "
+"one value by simple geometry."
+msgstr ""
+"La valeur « {value} » n’est pas gérée par le type de données "
+"« {data_type} » : utilisez une valeur par géométrie simple."
+
+#: src/Job/IndexGeometries.php:47
 msgid "Indexing geometries stopped: no mode selected."
 msgstr ""
 "L’indexation des géométries s’est arrêtée : aucun mode n’a été sélectionné."
 
-#: src/Job/IndexGeometries.php:118
+#: src/Job/IndexGeometries.php:56
+msgid "The task \"{task}\" requires the module Annotate."
+msgstr "La tâche « {task} » nécessite le module Annotate."
+
+#: src/Job/IndexGeometries.php:142
 msgid ""
 "Tables \"data_type_geometry\" and \"data_type_geography\" were truncated."
 msgstr ""
 "Les tableaux « data_type_geometry » et « data_type_geography » ont été "
 "tronqués."
 
-#: src/Job/IndexGeometries.php:156
+#: src/Job/IndexGeometries.php:181
 msgid ""
 "All geometric values for {resource_type} have now the data type \"{data_type}"
 "\"."
@@ -290,17 +340,17 @@ msgstr ""
 "Toutes les valeurs géométriques de {resource_type} ont désormais le type de "
 "données « {data_type} »."
 
-#: src/Job/IndexGeometries.php:227
+#: src/Job/IndexGeometries.php:246
 msgid "Geometries were indexed."
 msgstr "Les géométries ont été indexées."
 
-#: src/Job/IndexGeometries.php:244
+#: src/Job/IndexGeometries.php:263
 msgid "The property \"rdf:value\" was not found. Reinstall vocabulary \"rdf\"."
 msgstr ""
 "La propriété « rdf:value » n’a pas été trouvée. Réinstaller le vocabulaire "
 "« rdf »."
 
-#: src/Job/IndexGeometries.php:252
+#: src/Job/IndexGeometries.php:271
 msgid ""
 "The property \"oa:hasSelector\" was not found. Reinstall vocabulary "
 "\"OpenAnnotation\"."
@@ -308,7 +358,7 @@ msgstr ""
 "La propriété « oa:hasSelector » n’a pas été trouvée. Réinstaller le "
 "vocabulaire « OpenAnnotation »."
 
-#: src/Job/IndexGeometries.php:294
+#: src/Job/IndexGeometries.php:320
 msgid ""
 "All geometric values for cartographic annotation targets were updated "
 "according to their type (describe or locate)."
@@ -316,33 +366,69 @@ msgstr ""
 "Toutes les valeurs géométriques des cibles d’annotation cartographique ont "
 "été mises à jour en fonction de leur type (décrire ou localiser)."
 
-#: src/Job/IndexGeometries.php:349
+#: src/Job/IndexGeometries.php:373
 msgid "Geometries were indexed for annotation targets."
 msgstr "Les géométries ont été indexées pour les cibles d’annotation."
 
-#: src/Job/IndexGeometries.php:361
-msgid ""
-"Cannot process: there are errors in your original values. Try to fix them "
-"first."
+#: src/Job/IndexGeometries.php:405
+msgid "The values with issues are not indexed. Fix them, then reindex."
 msgstr ""
-"Traitement impossible : il y a des erreurs dans vos valeurs d’origine. "
-"Essayez d’abord de les corriger."
+"Les valeurs qui posent problème ne sont pas indexées. Corrigez-les, puis "
+"réindexez."
 
-#: src/Job/IndexGeometries.php:407
+#: src/Job/IndexGeometries.php:459
 msgid "There seems no issues in {data_type}."
 msgstr "Il ne semble pas y avoir de problème dans {data_type}."
 
-#: src/Job/IndexGeometries.php:438
+#: src/Job/IndexGeometries.php:486
 msgid "These {count} {data_type} have issues."
 msgstr "Ces {count} {data_type} ont des problèmes."
 
-#: src/Job/IndexGeometries.php:473
+#: src/Job/IndexGeometries.php:521
 msgid "{count} bad \"linestring()\" were replaced by \"point()\"."
 msgstr "{count} « linestring() » erronés ont été remplacés par « point() »."
 
-#: src/Job/IndexGeometries.php:478
+#: src/Job/IndexGeometries.php:526
 msgid "No bad \"linestring()\" found."
 msgstr "Aucune « linestring() » n’a été trouvé."
+
+#: src/Job/IndexGeometries.php:551
+msgid ""
+"The properties \"rdf:value\", \"oa:hasSource\" and \"oa:hasSelector\" are "
+"required."
+msgstr ""
+"Les propriétés « rdf:value », « oa:hasSource » et « oa:hasSelector » sont "
+"nécessaires."
+
+#: src/Job/IndexGeometries.php:605
+msgid "No annotation target without selector found."
+msgstr "Aucune cible d’annotation sans sélecteur n’a été trouvée."
+
+#: src/Job/IndexGeometries.php:652
+msgid ""
+"The media was added as selector to {count} annotation targets drawn on an "
+"image: {ids}."
+msgstr ""
+"Le média a été ajouté comme sélecteur à {count} cibles d’annotation "
+"dessinées sur une image : {ids}."
+
+#: src/Job/IndexGeometries.php:657
+msgid ""
+"These {count} annotations cannot be fixed automatically, since their source "
+"has no media or several ones: {ids}."
+msgstr ""
+"Ces {count} annotations ne peuvent pas être réparées automatiquement, car "
+"leur source n’a aucun média ou en a plusieurs : {ids}."
+
+#: src/Job/ResolveCartographyFromTable.php:151
+msgid "Cartography annotation failed for item #{item_id} ({code}): {message}"
+msgstr ""
+"Échec de l'annotation cartographique pour le contenu #{item_id} ({code}): "
+"{message}"
+
+#: src/Job/ResolveCartographyFromTable.php:158
+msgid "Created {count} Cartography annotations from table \"{table}\"."
+msgstr "Créés {count} annotations cartographiques depuis la table \"{table}\"."
 
 #: src/Doctrine/PHP/Types/Geometry/Geometry.php:57
 #: src/Doctrine/PHP/Types/Geography/Geography.php:55
@@ -355,82 +441,159 @@ msgstr "Géométrie invalide."
 msgid "Empty geometry."
 msgstr "Géométrie vide."
 
-#: src/Form/ConfigForm.php:24
+#: src/Form/ConfigForm.php:36
+msgid "Audit"
+msgstr "Audit"
+
+#: src/Form/ConfigForm.php:48
 msgid "Spatial reference id (Srid) for Locate"
 msgstr "Identifiant de référence spatiale (Srid) pour Locate"
 
-#: src/Form/ConfigForm.php:25
+#: src/Form/ConfigForm.php:49
 msgid ""
 "The Srid allows to take the curvature of the Earth into account for map.\n"
-"    Recommended: 3857 (OpenStreetMap and web maps) or 4326 (default, used by "
-"gps and expert tools).\n"
-"    It is displayed in the json-ld output."
+"Recommended: 3857 (OpenStreetMap and web maps) or 4326 (default, used by gps "
+"and expert tools).\n"
+"It is displayed in the json-ld output."
 msgstr ""
 "Le Srid permet de prendre en compte la courbure de la Terre pour les "
 "cartes.\n"
-"    Recommandé : 3857 (OpenStreetMap et cartes web) ou 4326 (par défaut, "
-"utilisé par les gps et les outils experts).\n"
-"    Il est affiché dans la sortie json-ld."
+"Recommandé : 3857 (OpenStreetMap et cartes web) ou 4326 (par défaut, utilisé "
+"par les gps et les outils experts).\n"
+"Il est affiché dans la sortie json-ld."
 
-#: src/Form/ConfigForm.php:41
+#: src/Form/ConfigForm.php:68
 msgid "Database support search on a geographic sphere"
 msgstr "Recherche de support de base de données sur une sphère géographique"
 
-#: src/Form/ConfigForm.php:57
-msgid "Process job in background"
-msgstr "Traitement d’un travail en arrière-plan"
+#: src/Form/ConfigForm.php:88
+msgid ""
+"The tasks about annotations require the module Annotate and the tasks about "
+"annotation targets require the module Cartography."
+msgstr ""
+"Les tâches sur les annotations nécessitent le module Annotate et les tâches "
+"sur les cibles d’annotation nécessitent le module Cartography."
 
-#: src/Form/ConfigForm.php:60
-msgid "Reindex resources without update of values"
-msgstr "Réindexer les ressources sans mise à jour des valeurs"
+#: src/Form/ConfigForm.php:96
+msgid ""
+"Use \"Batch edit items\" to convert coordinates to/from mapping markers "
+"(require module Mapping)."
+msgstr ""
+"Utiliser le traitement en lot pour convertir des coordonnées vers/depuis des "
+"marqueurs cartographiques (nécessite le module Mapping)."
 
-#: src/Form/ConfigForm.php:61
-msgid "Set resources as geometry"
-msgstr "Définir les ressources comme géométrie"
+#: src/Form/ConfigForm.php:104
+msgid "Process job"
+msgstr "Lancer une tâche"
 
-#: src/Form/ConfigForm.php:62
-msgid "Set resources as geography"
-msgstr "Définir les ressources comme géographie"
+#: src/Form/ConfigForm.php:108
+msgid "Check"
+msgstr "Vérification"
 
-#: src/Form/ConfigForm.php:63
-msgid "Reindex annotations without update of values"
-msgstr "Réindexer les annotations sans mise à jour des valeurs"
+#: src/Form/ConfigForm.php:110
+msgid "Check well-formedness of all geometric values"
+msgstr "Vérifier la bonne formation de toutes les valeurs géométriques"
 
-#: src/Form/ConfigForm.php:64
-msgid "Set annotations as geometry"
-msgstr "Définir les annotations comme géométrie"
+#: src/Form/ConfigForm.php:111
+msgid "Check well-formedness of geometries"
+msgstr "Vérifier la bonne formation des géométries"
 
-#: src/Form/ConfigForm.php:65
-msgid "Set annotations as geography"
-msgstr "Définir les annotations comme géographie"
+#: src/Form/ConfigForm.php:112
+msgid "Check well-formedness of geographies"
+msgstr "Vérifier la bonne formation des géographies"
 
-#: src/Form/ConfigForm.php:66
-msgid "Annotation targets (geometry if image, geography if map)"
-msgstr "Cibles d’annotation (géométrie si image, géographie si carte)"
-
-#: src/Form/ConfigForm.php:67
-msgid "Basic check any geo value well-formedness"
-msgstr "Vérification simple du format des valeurs géo"
-
-#: src/Form/ConfigForm.php:68
-msgid "Basic check geometries well-formedness"
-msgstr "Vérification simple du format des valeurs géométriques"
-
-#: src/Form/ConfigForm.php:69
-msgid "Basic check geographies well-formedness"
-msgstr "Vérification simple du format des valeurs géographiques"
-
-#: src/Form/ConfigForm.php:70
+#: src/Form/ConfigForm.php:113
 msgid "Replace bad linestrings by points"
 msgstr "Remplacer les « linestrings » incorrectes par des points"
 
-#: src/Form/ConfigForm.php:71
+#: src/Form/ConfigForm.php:116
+msgid ""
+"Add the image as selector to the annotation targets out of the bounds of a "
+"map, when the source has a single media"
+msgstr ""
+"Ajouter l’image comme sélecteur aux cibles d’annotation hors des bornes "
+"d’une carte, quand la source n’a qu’un seul média"
+
+#: src/Form/ConfigForm.php:122
+msgid "Reindex (values are not modified)"
+msgstr "Réindexation (les valeurs ne sont pas modifiées)"
+
+#: src/Form/ConfigForm.php:124
+msgid "Reindex all (resources, annotations and annotation targets)"
+msgstr "Tout réindexer (ressources, annotations et cibles d’annotation)"
+
+#: src/Form/ConfigForm.php:125
+msgid "Reindex resources"
+msgstr "Réindexer les ressources"
+
+#: src/Form/ConfigForm.php:128
+msgid "Reindex annotations"
+msgstr "Réindexer les annotations"
+
+#: src/Form/ConfigForm.php:133
+msgid "Annotation targets (geometry if image, geography if map)"
+msgstr "Cibles d’annotation (géométrie si image, géographie si carte)"
+
+#: src/Form/ConfigForm.php:139
+msgid "Convert (all geometric values are modified)"
+msgstr "Conversion (toutes les valeurs géométriques sont modifiées)"
+
+#: src/Form/ConfigForm.php:141
+msgid "Set resources as geometry"
+msgstr "Définir les ressources comme géométrie"
+
+#: src/Form/ConfigForm.php:142
+msgid "Set resources as geography"
+msgstr "Définir les ressources comme géographie"
+
+#: src/Form/ConfigForm.php:145
+msgid "Set annotations as geometry"
+msgstr "Définir les annotations comme géométrie"
+
+#: src/Form/ConfigForm.php:150
+msgid "Set annotations as geography"
+msgstr "Définir les annotations comme géographie"
+
+#: src/Form/ConfigForm.php:156
+msgid "Maintenance"
+msgstr "Maintenance"
+
+#: src/Form/ConfigForm.php:160
 msgid "Remove all indexes"
 msgstr "Supprimer tous les index"
 
-#: src/Form/ConfigForm.php:87
+#: src/Form/ConfigForm.php:180
 msgid "Run in background"
 msgstr "Lancer en arrière-plan"
+
+#: src/Form/ConfigForm.php:268
+#, php-format
+msgid ""
+"Geometric values that are not indexed (for example a geometry in the body of "
+"an annotation): %d resources."
+msgstr ""
+"Valeurs géométriques non indexées (par exemple une géométrie dans le corps "
+"d’une annotation) : %d ressources."
+
+#: src/Form/ConfigForm.php:287
+#, php-format
+msgid ""
+"Geographies out of the bounds of longitudes and latitudes, so they cannot be "
+"found on a map (they may be coordinates of an image that should be "
+"geometries): %d resources."
+msgstr ""
+"Géographies hors des bornes des longitudes et latitudes, introuvables sur "
+"une carte (il s’agit peut-être de coordonnées d’image qui devraient être des "
+"géométries) : %d ressources."
+
+#: src/Form/ConfigForm.php:307
+#, php-format
+msgid ""
+"Annotations with a geometric target without source, so they cannot be "
+"displayed nor fixed: %d annotations."
+msgstr ""
+"Annotations dont la cible géométrique n’a pas de source, qui ne peuvent donc "
+"être ni affichées ni réparées : %d annotations."
 
 #: src/Form/BatchEditFieldset.php:31
 msgid "Convert literal values to coordinates"
@@ -475,12 +638,12 @@ msgid "Property where to copy markers"
 msgstr "Propriété où copier les marqueurs"
 
 #: src/Form/SearchFieldset.php:41 src/DataType/Geometry.php:23
-#: config/module.config.php:217 config/module.config.php:241
+#: config/module.config.php:217 config/module.config.php:242
 msgid "Geometry"
 msgstr "Géométrie"
 
 #: src/Form/SearchFieldset.php:42 src/DataType/Geography.php:34
-#: config/module.config.php:214 config/module.config.php:233
+#: config/module.config.php:214 config/module.config.php:234
 msgid "Geography"
 msgstr "Géographie"
 
@@ -593,7 +756,7 @@ msgstr "Veuillez saisir un mot de passe valide pour la géographie."
 msgid "Empty geography."
 msgstr "Géographie vide."
 
-#: src/DataType/Geography.php:101
+#: src/DataType/Geography.php:102
 #, php-format
 msgid "Invalid geography: %s"
 msgstr "Géographie invalide : %s"
@@ -606,13 +769,13 @@ msgstr "Géographie / géometrie"
 msgid "Please enter a valid wkt for the geometry."
 msgstr "Veuillez saisir un wkt valide pour la géométrie."
 
-#: src/DataType/Geometry.php:77
+#: src/DataType/Geometry.php:78
 #, php-format
 msgid "Invalid geometry: %s"
 msgstr "Géométrie invalide : %s"
 
 #: src/DataType/GeometryPosition.php:27 config/module.config.php:216
-#: config/module.config.php:249
+#: config/module.config.php:250
 msgid "Geometric position"
 msgstr "Position géométrique"
 
@@ -716,13 +879,19 @@ msgstr "Veuillez saisir un rayon valide en km."
 
 #: config/module.config.php:227
 msgid ""
-"\"multipoint\", \"multiline\" and \"multipolygon\" are not supported for "
-"now. Use collection instead."
+"Multiple geometries and collections are not supported for a geography: use "
+"one value by geometry."
 msgstr ""
-"Les options « multipoint », « multiligne » et « multipolygone » ne sont pas "
-"prises en charge actuellement. Utilisez plutôt les collections."
+"Les géométries multiples et les collections ne sont pas gérées pour une "
+"géographie : utilisez une valeur par géométrie."
 
 #: config/module.config.php:228
+msgid "Geometry collections are not supported: use one value by geometry."
+msgstr ""
+"Les collections de géométries ne sont pas gérées : utilisez une valeur par "
+"géométrie."
+
+#: config/module.config.php:229
 msgid "Error in input."
 msgstr "Erreur de saisie."
 
@@ -737,6 +906,50 @@ msgstr "géographie"
 
 msgid "geometry"
 msgstr "géométrie"
+
+#, php-format
+#~ msgid ""
+#~ "%d geographies are out of the bounds of longitudes and latitudes, so they "
+#~ "cannot be found on a map. They may be coordinates of an image that should "
+#~ "be geometries."
+#~ msgstr ""
+#~ "%d géographies sont hors des bornes des longitudes et latitudes : elles "
+#~ "ne peuvent pas être trouvées sur une carte. Il s’agit peut-être de "
+#~ "coordonnées d’image qui devraient être des géométries."
+
+#~ msgid "Process job in background"
+#~ msgstr "Lancer une tâche en arrière-plan"
+
+#~ msgid "The jobs below are useless without module Cartography."
+#~ msgstr "Les métiers ci-dessous sont inutiles sans le module Cartographie."
+
+#~ msgid ""
+#~ "Reindex geometries or resources and annotations as geometry or geography."
+#~ msgstr ""
+#~ "Réindexer les géométries ou les ressources et les annotations en tant que "
+#~ "géométrie ou géographie."
+
+#~ msgid ""
+#~ "Cannot process: there are errors in your original values. Try to fix them "
+#~ "first."
+#~ msgstr ""
+#~ "Traitement impossible : il y a des erreurs dans vos valeurs d’origine. "
+#~ "Essayez d’abord de les corriger."
+
+#~ msgid "Reindex resources without update of values"
+#~ msgstr "Réindexer les ressources sans mise à jour des valeurs"
+
+#~ msgid "Reindex annotations without update of values"
+#~ msgstr "Réindexer les annotations sans mise à jour des valeurs"
+
+#~ msgid "Basic check any geo value well-formedness"
+#~ msgstr "Vérification simple du format des valeurs géo"
+
+#~ msgid "Basic check geometries well-formedness"
+#~ msgstr "Vérification simple du format des valeurs géométriques"
+
+#~ msgid "Basic check geographies well-formedness"
+#~ msgstr "Vérification simple du format des valeurs géographiques"
 
 #~ msgid "Synchronize coordinates and mapping markers"
 #~ msgstr "Synchroniser les coordonnées et les points de la carte"
