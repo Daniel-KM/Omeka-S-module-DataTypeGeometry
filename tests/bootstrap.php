@@ -14,6 +14,8 @@ require dirname(__DIR__, 3) . '/modules/Common/tests/Bootstrap.php';
         'DataTypeGeometry',
         '?Table',
         '?Mapping',
+        '?CustomVocab',
+        '?Annotate',
     ],
     'DataTypeGeometryTest',
     __DIR__ . '/DataTypeGeometryTest'

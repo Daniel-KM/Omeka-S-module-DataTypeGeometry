@@ -155,4 +155,42 @@ class GeometryTest extends AbstractHttpControllerTestCase
 
         $this->dataType->hydrate($valueObject, $value, $adapter);
     }
+
+    public function normalizeWktProvider(): array
+    {
+        return [
+            'parenthesized points' => ['MULTIPOINT((0 0),(1 1))', 'MULTIPOINT(0 0,1 1)'],
+            'spaces' => ['MULTIPOINT ( ( 0 0 ) , ( 1.5 -2 ) )', 'MULTIPOINT (0 0,1.5 -2)'],
+            'mixed' => ['MULTIPOINT((0 0),1 1)', 'MULTIPOINT(0 0,1 1)'],
+            'z' => ['MULTIPOINT Z((0 0 0),(1 1 1))', 'MULTIPOINT Z(0 0 0,1 1 1)'],
+            'lowercase' => ['multipoint((0 0),(1 1))', 'multipoint(0 0,1 1)'],
+            'ewkt' => ['SRID=4326;MULTIPOINT((0 0),(1 1))', 'SRID=4326;MULTIPOINT(0 0,1 1)'],
+            'in collection' => [
+                'GEOMETRYCOLLECTION(POINT(2 2),MULTIPOINT((0 0),(1 1)))',
+                'GEOMETRYCOLLECTION(POINT(2 2),MULTIPOINT(0 0,1 1))',
+            ],
+            'already normalized' => ['MULTIPOINT(0 0,1 1)', 'MULTIPOINT(0 0,1 1)'],
+            'empty' => ['MULTIPOINT EMPTY', 'MULTIPOINT EMPTY'],
+            'other geometry' => ['MULTIPOLYGON(((0 0,1 0,1 1,0 0)))', 'MULTIPOLYGON(((0 0,1 0,1 1,0 0)))'],
+        ];
+    }
+
+    /**
+     * @dataProvider normalizeWktProvider
+     */
+    public function testNormalizeWkt(string $wkt, string $expected): void
+    {
+        $this->assertSame($expected, $this->dataType->normalizeWkt($wkt));
+    }
+
+    public function testIsValidAcceptsParenthesizedMultiPoint(): void
+    {
+        $this->assertTrue((bool) $this->dataType->isValid(['@value' => 'MULTIPOINT((0 0),(1 1))']));
+    }
+
+    public function testGetGeometryFromValueWithParenthesizedMultiPoint(): void
+    {
+        $geometry = $this->dataType->getGeometryFromValue('MULTIPOINT((0 0),(1 1))');
+        $this->assertSame('MultiPoint', $geometry->getType());
+    }
 }
