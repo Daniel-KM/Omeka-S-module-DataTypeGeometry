@@ -39,16 +39,10 @@
                 // TODO Check all x and y, that should be below 180 and 90.
             }
         } else if (datatype === 'geometry') {
-            // The server parser does not support the parenthesized points of a
-            // multipoint, so the value would be silently skipped on save.
-            if (/^MULTIPOINT\s*(Z|M|ZM)?\s*\(\s*\(/.test(val)) {
-                message = 'A multipoint must be written without parentheses around each point, for example "MULTIPOINT(0 0, 1 1)".';
-            } else {
-                try {
-                    primitive = Terraformer.wktToGeoJSON(val);
-                } catch (err) {
-                    message = invalidMessage(element);
-                }
+            try {
+                primitive = Terraformer.wktToGeoJSON(val);
+            } catch (err) {
+                message = invalidMessage(element);
             }
         } else {
             return false;
