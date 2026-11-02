@@ -224,7 +224,8 @@ return [
         'Please enter a valid radius in m.', // @translate
         'Please enter a valid radius in km.', // @translate
         'Please enter a valid wkt for the geometry.', // @translate
-        '"multipoint", "multiline" and "multipolygon" are not supported for now. Use collection instead.', // @translate
+        'Multiple geometries and collections are not supported for a geography: use one value by geometry.', // @translate
+        'Geometry collections are not supported: use one value by geometry.', // @translate
         'Error in input.', // @translate
     ],
     'csv_import' => [

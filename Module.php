@@ -1290,6 +1290,9 @@ class Module extends AbstractModule
             return;
         }
 
+        /** @var \Omeka\Stdlib\ErrorStore $errorStore */
+        $errorStore = $event->getParam('errorStore');
+
         $services = $this->getServiceLocator();
         $entityManager = $services->get('Omeka\EntityManager');
         $srid = $services->get('Omeka\Settings')
@@ -1343,6 +1346,31 @@ class Module extends AbstractModule
             $existingDataValues = &$entityDataTypeValues[$mainGeo];
 
             foreach ($matchingValues as $value) {
+                // Convert the value first, so no empty row is persisted when
+                // the geometry is not supported, for example a collection.
+                try {
+                    /** @var \LongitudeOne\Spatial\PHP\Types\Geography\GeographyInterface|\LongitudeOne\Spatial\PHP\Types\Geometry\GeometryInterface $geometry */
+                    $geometry = $dataType->getGeometryFromValue($value->getValue());
+                } catch (\InvalidArgumentException $e) {
+                    if (!$errorStore) {
+                        throw $e;
+                    }
+                    $property = $value->getProperty();
+                    $errorStore->addError(
+                        $property->getVocabulary()->getPrefix() . ':' . $property->getLocalName(),
+                        new PsrMessage(
+                            'The value "{value}" is not supported by the data type "{data_type}": use one value by simple geometry.', // @translate
+                            ['value' => mb_strimwidth((string) $value->getValue(), 0, 80, '…'), 'data_type' => $dataTypeName]
+                        )
+                    );
+                    continue;
+                }
+
+                // Set the default srid for geographies in all cases.
+                if ($geometry instanceof GeographyInterface) {
+                    $geometry->setSrid($currentSrid);
+                }
+
                 // Avoid ID churn by reusing data rows.
                 $dataValue = current($existingDataValues);
                 // No more number rows to reuse. Create a new one.
@@ -1355,13 +1383,6 @@ class Module extends AbstractModule
                     // flush.
                     $existingDataValues[key($existingDataValues)] = null;
                     next($existingDataValues);
-                }
-
-                // Set the default srid for geographies in all cases.
-                /** @var \LongitudeOne\Spatial\PHP\Types\Geography\GeographyInterface|\LongitudeOne\Spatial\PHP\Types\Geometry\GeometryInterface $geometry */
-                $geometry = $dataType->getGeometryFromValue($value->getValue());
-                if ($geometry instanceof GeographyInterface) {
-                    $geometry->setSrid($currentSrid);
                 }
 
                 $dataValue->setResource($entity);

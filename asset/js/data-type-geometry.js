@@ -17,8 +17,8 @@
         var primitive = null;
         var message = null;
         if (datatype === 'geography') {
-            if (val.includes('MULTIPOINT') || val.includes('MULTILINE') || val.includes('MULTIPOLYGON')) {
-                message = Omeka.jsTranslate('"multipoint", "multiline" and "multipolygon" are not supported for now. Use collection instead.');
+            if (/MULTIPOINT|MULTILINE|MULTIPOLYGON|GEOMETRYCOLLECTION/.test(val)) {
+                message = 'Multiple geometries and collections are not supported for a geography: use one value by geometry.';
             } else {
                 try {
                     primitive = Terraformer.wktToGeoJSON(val);
@@ -39,10 +39,14 @@
                 // TODO Check all x and y, that should be below 180 and 90.
             }
         } else if (datatype === 'geometry') {
-            try {
-                primitive = Terraformer.wktToGeoJSON(val);
-            } catch (err) {
-                message = invalidMessage(element);
+            if (val.includes('GEOMETRYCOLLECTION')) {
+                message = 'Geometry collections are not supported: use one value by geometry.';
+            } else {
+                try {
+                    primitive = Terraformer.wktToGeoJSON(val);
+                } catch (err) {
+                    message = invalidMessage(element);
+                }
             }
         } else {
             return false;
