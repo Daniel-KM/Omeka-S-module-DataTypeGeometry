@@ -163,9 +163,12 @@ Another value can be set in the main settings, and each value can set a specific
 one with the ewkt format: `SRID=4326; POINT (2.294497 48.858252)`. It is not
 recommended to set it when it is the default one.
 
-**Warning**: The data type `Geography` doesn’t support complex geometries
-(multipoint, multiline and multipolygon). In that case, it’s recommended to use
-collections.
+**Warning**: The data type `Geography` supports only simple geometries (point,
+line string and polygon). The data type `Geometry` supports multiple geometries
+too (multipoint, multiline string and multipolygon), and a multipoint may be
+written with or without parentheses around each point. No data type supports
+geometry collections: in that case, use one value by geometry, a property having
+as many values as needed.
 
 ### Geographic coordinates
 
@@ -381,7 +384,9 @@ TODO
 - [ ] Add a js to convert wkt into svg icon (via geojson/d3 or directly).
 - [ ] Upgrade terraformer to terraformer.js (need a precompiled js).
 - [x] Rename api keys to "geometry", "geography", "geography:coordinates" for Omeka S v4.
-- [ ] Support complex forms (multipoint, multiline, multipolygon)
+- [x] Support multiple geometries for data type geometry.
+- [ ] Support multiple geometries for data type geography and collections
+  (require a newer version of the spatial library).
 - [x] Improve support of various srid for geography and enable search for geometry.
 - [ ] Store the srid in geography directly.
 - [ ] Fix parsing check for doctrine and terraformer, for example with an open polygon.
@@ -463,7 +468,7 @@ sociales [EHESS]. The improvements were developed for the digital library of the
 [mySql 5.6.1]: https://dev.mysql.com/doc/relnotes/mysql/5.6/en/news-5-6-1.html
 [MariaDB 5.3.3]: https://mariadb.com/kb/en/library/mariadb-533-release-notes/
 [mySql 5.6.4]: https://dev.mysql.com/doc/relnotes/mysql/5.6/en/news-5-6-4.html
-[MariaDB 10.2.20]: https://mariadb.com/kb/en/library/spatial-index/
+[MariaDB 10.0.5]: https://mariadb.com/kb/en/mariadb-1005-release-notes/
 [spatial support matrix]: https://mariadb.com/kb/en/library/mysqlmariadb-spatial-support-matrix/
 [MariaDB 10.2.2]: https://mariadb.com/kb/en/library/spatial-index/
 [mySql 5.7.5]: https://dev.mysql.com/doc/relnotes/mysql/5.7/en/news-5-7-5.html#mysqld-5-7-5-innodb
@@ -484,7 +489,7 @@ sociales [EHESS]. The improvements were developed for the digital library of the
 [geo:kmlLiteral]: http://www.opengis.net/ont/geosparql#kmlLiteral
 [OGC standard]: https://www.ogc.org/standards/geosparql
 [w3c geolocation api]: https://www.w3.org/TR/geolocation/#position_interface
-[module issues]: https://gitlab.com/Daniel-KM/Omeka-S-module-DataTypeGeometry/-/issues
+[module issues]: https://gitlab.com/Daniel-KM/Omeka-S-module-DataTypeGeometry/-/work_items
 [CeCILL v2.1]: https://www.cecill.info/licences/Licence_CeCILL_V2.1-en.html
 [GNU/GPL]: https://www.gnu.org/licenses/gpl-3.0.html
 [FSF]: https://www.fsf.org
