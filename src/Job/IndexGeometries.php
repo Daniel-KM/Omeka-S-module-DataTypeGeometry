@@ -68,9 +68,7 @@ class IndexGeometries extends AbstractJob
                 $updateValues = strpos($processMode, 'reindex') === false;
                 $isAnnotation = strpos($processMode, 'annotations') !== false;
                 $isGeography = strpos($processMode, 'geography') !== false;
-                if (!$this->checkBefore(['isGeography' => null])) {
-                    return;
-                }
+                $this->checkBefore(['isGeography' => null]);
                 $this->reindex([
                     'updateValues' => $updateValues,
                     'isAnnotation' => $isAnnotation,
@@ -78,9 +76,7 @@ class IndexGeometries extends AbstractJob
                 ]);
                 break;
             case 'cartography':
-                if (!$this->checkBefore(['isGeography' => null])) {
-                    return;
-                }
+                $this->checkBefore(['isGeography' => null]);
                 $this->indexCartographyTargets();
                 break;
             case 'check':
@@ -103,9 +99,7 @@ class IndexGeometries extends AbstractJob
                 break;
             case 'common':
                 // Reindex all without modification of the values.
-                if (!$this->checkBefore(['isGeography' => null])) {
-                    return;
-                }
+                $this->checkBefore(['isGeography' => null]);
                 $this->reindex([
                     'updateValues' => false,
                     'isAnnotation' => false,
@@ -167,6 +161,7 @@ class IndexGeometries extends AbstractJob
             : 'data_type_geometry';
         $defaultSrid = (int) $this->getServiceLocator()->get('Omeka\Settings')
             ->get('datatypegeometry_locate_srid', 4326);
+        $malformed = $this->sqlMalformedWkt('`value`.`value`');
 
         if ($updateValues) {
             $sql = <<<SQL
@@ -222,6 +217,7 @@ class IndexGeometries extends AbstractJob
                 WHERE `resource`.`resource_type` IN ($resourceTypes)
                 AND `value`.`type` IN ($dataTypes)
                 AND `value`.`value` NOT LIKE "SRID%"
+                AND NOT {$malformed}
                 ORDER BY `value`.`id` ASC;
                 SQL;
             $connection->executeStatement($sql);
@@ -233,6 +229,7 @@ class IndexGeometries extends AbstractJob
                 WHERE `resource`.`resource_type` IN ($resourceTypes)
                 AND `value`.`type` IN ($dataTypes)
                 AND `value`.`value` LIKE "SRID%"
+                AND NOT {$malformed}
                 ORDER BY `value`.`id` ASC;
                 SQL;
             $connection->executeStatement($sql);
@@ -273,6 +270,7 @@ class IndexGeometries extends AbstractJob
 
         $defaultSrid = (int) $this->getServiceLocator()->get('Omeka\Settings')
             ->get('datatypegeometry_locate_srid', 4326);
+        $malformed = $this->sqlMalformedWkt('`value`.`value`');
 
         // Since Annotate 3.4.12, the values of a target are values of the
         // annotation, listed with the field "target" in table annotation_value.
@@ -345,6 +343,7 @@ class IndexGeometries extends AbstractJob
                 WHERE `value`.`type` = "$dataType"
                 AND `value`.`property_id` = $rdfValue
                 AND `value`.`value` NOT LIKE "SRID%"
+                AND NOT {$malformed}
                 ORDER BY `value`.`id` ASC;
                 SQL;
             $connection->executeStatement($sql);
@@ -357,6 +356,7 @@ class IndexGeometries extends AbstractJob
                 WHERE `value`.`type` = "$dataType"
                 AND `value`.`property_id` = $rdfValue
                 AND `value`.`value` LIKE "SRID%"
+                AND NOT {$malformed}
                 ORDER BY `value`.`id` ASC;
                 SQL;
             $connection->executeStatement($sql);
@@ -391,17 +391,27 @@ class IndexGeometries extends AbstractJob
     }
 
     /**
-     * Check before a process.
+     * Check before a process: the values with issues are not indexed.
      */
-    protected function checkBefore(array $options): bool
+    protected function checkBefore(array $options): void
     {
-        $success = $this->check($options);
-        if (!$success) {
-            $this->logger->err(
-                'Cannot process: there are errors in your original values. Try to fix them first.' // @translate
+        if (!$this->check($options)) {
+            $this->logger->warn(
+                'The values with issues are not indexed. Fix them, then reindex.' // @translate
             );
         }
-        return $success;
+    }
+
+    /**
+     * Get the sql condition of a malformed wkt, that cannot be indexed.
+     */
+    protected function sqlMalformedWkt(string $column): string
+    {
+        return <<<SQL
+            ($column LIKE "POINT%,%"
+                OR ($column LIKE "LINESTRING%" AND $column NOT LIKE "%,%")
+                OR ($column LIKE "POLYGON%" AND $column NOT LIKE "%,%,%,%"))
+            SQL;
     }
 
     /**
@@ -425,6 +435,7 @@ class IndexGeometries extends AbstractJob
         }
 
         $success = true;
+        $malformed = $this->sqlMalformedWkt('value.value');
 
         foreach ($dataTypes as $dataType) {
             $sql = <<<SQL
@@ -432,11 +443,7 @@ class IndexGeometries extends AbstractJob
                 FROM value
                 INNER JOIN resource ON resource.id = value.resource_id
                 WHERE value.type = "$dataType"
-                AND (
-                    value.value LIKE "POINT%,%"
-                    OR (value.value LIKE "LINESTRING%" AND value.value NOT LIKE "%,%")
-                    OR (value.value LIKE "POLYGON%" AND value.value NOT LIKE "%,%,%,%")
-                )
+                AND {$malformed}
                 ORDER BY value.id ASC;
                 SQL;
 
@@ -466,11 +473,7 @@ class IndexGeometries extends AbstractJob
                 FROM value
                 INNER JOIN resource ON resource.id = value.resource_id
                 WHERE value.type = "$dataType"
-                AND (
-                    value.value LIKE "POINT%,%"
-                    OR (value.value LIKE "LINESTRING%" AND value.value NOT LIKE "%,%")
-                    OR (value.value LIKE "POLYGON%" AND value.value NOT LIKE "%,%,%,%")
-                )
+                AND {$malformed}
                 ORDER BY value.id ASC;
                 SQL;
 
