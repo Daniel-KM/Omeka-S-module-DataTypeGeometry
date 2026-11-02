@@ -39,7 +39,10 @@ class ResolveCartographyFromTable extends AbstractJob
             ['slug' => $tableSlug]
         );
         if (!$tableId) {
-            $logger->err(sprintf('Table "%s" not found.', $tableSlug));
+            $logger->err(
+                'Table "{table}" not found.', // @translate
+                ['table' => $tableSlug]
+            );
             return;
         }
 
@@ -144,16 +147,17 @@ class ResolveCartographyFromTable extends AbstractJob
                 ]);
                 ++$created;
             } catch (\Throwable $e) {
-                $logger->err(sprintf(
-                    'Cartography annotation failed for item #%d (%s): %s',
-                    $row['item_id'],
-                    $row['code'],
-                    $e->getMessage()
-                ));
+                $logger->err(
+                    'Cartography annotation failed for item #{item_id} ({code}): {message}', // @translate
+                    ['item_id' => $row['item_id'], 'code' => $row['code'], 'message' => $e->getMessage()]
+                );
             }
         }
 
-        $logger->info(sprintf('Created %d Cartography annotations from table "%s".', $created, $tableSlug));
+        $logger->info(
+            'Created {count} Cartography annotations from table "{table}".', // @translate
+            ['count' => $created, 'table' => $tableSlug]
+        );
     }
 
     protected function annotationExists(
