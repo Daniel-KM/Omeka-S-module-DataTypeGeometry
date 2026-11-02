@@ -225,6 +225,7 @@ return [
         'Please enter a valid radius in km.', // @translate
         'Please enter a valid wkt for the geometry.', // @translate
         '"multipoint", "multiline" and "multipolygon" are not supported for now. Use collection instead.', // @translate
+        'A multipoint must be written without parentheses around each point, for example "MULTIPOINT(0 0, 1 1)".', // @translate
         'Error in input.', // @translate
     ],
     'csv_import' => [
