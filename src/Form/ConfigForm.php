@@ -14,17 +14,26 @@ class ConfigForm extends Form
      */
     protected $databaseVersion;
 
+    protected $elementTabs = [
+        'settings' => 'Settings', // @translate
+        'jobs' => 'Jobs', // @translate
+    ];
+
     public function init(): void
     {
         $this
+            ->setOption('element_tabs', $this->elementTabs)
             ->add([
                 'name' => 'datatypegeometry_locate_srid',
                 'type' => Element\Number::class,
                 'options' => [
+                    'tab' => 'settings',
                     'label' => 'Spatial reference id (Srid) for Locate', // @translate
-                    'info' => 'The Srid allows to take the curvature of the Earth into account for map.
-    Recommended: 3857 (OpenStreetMap and web maps) or 4326 (default, used by gps and expert tools).
-    It is displayed in the json-ld output.', // @translate
+                    'info' => <<<'TXT'
+                        The Srid allows to take the curvature of the Earth into account for map.
+                        Recommended: 3857 (OpenStreetMap and web maps) or 4326 (default, used by gps and expert tools).
+                        It is displayed in the json-ld output.
+                        TXT, // @translate
                 ],
                 'attributes' => [
                     'id' => 'datatypegeometry_locate_srid',
@@ -38,6 +47,7 @@ class ConfigForm extends Form
                 'name' => 'datatypegeometry_support_geographic_search',
                 'type' => Element\Checkbox::class,
                 'options' => [
+                    'tab' => 'settings',
                     'label' => 'Database support search on a geographic sphere', // @translate
                 ],
                 'attributes' => [
@@ -54,11 +64,27 @@ class ConfigForm extends Form
 
         $this
             ->add([
+                'name' => 'datatypegeometry_modules_note',
+                'type' => CommonElement\Note::class,
+                'options' => [
+                    'tab' => 'jobs',
+                    'text' => 'The tasks about annotations require the module Annotate and the tasks about annotation targets require the module Cartography.', // @translate
+                ],
+            ])
+            ->add([
+                'name' => 'datatypegeometry_batch_edit_note',
+                'type' => CommonElement\Note::class,
+                'options' => [
+                    'tab' => 'jobs',
+                    'text' => 'Use "Batch edit items" to convert coordinates to/from mapping markers (require module Mapping).', // @translate
+                ],
+            ])
+            ->add([
                 'name' => 'process_mode',
                 'type' => Element\Select::class,
                 'options' => [
+                    'tab' => 'jobs',
                     'label' => 'Process job in background', // @translate
-                    'info' => 'The tasks about annotations require the module Annotate and the tasks about annotation targets require the module Cartography.', // @translate
                     'empty_option' => '',
                     'value_options' => [
                         'check' => [
@@ -126,6 +152,7 @@ class ConfigForm extends Form
                 'name' => 'process',
                 'type' => Element\Submit::class,
                 'options' => [
+                    'tab' => 'jobs',
                     'label' => 'Run in background', // @translate
                 ],
                 'attributes' => [

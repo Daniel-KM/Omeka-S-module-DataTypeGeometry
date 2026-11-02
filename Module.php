@@ -320,14 +320,7 @@ class Module extends AbstractModule
             $messenger->addWarning('Your database does not support full advanced spatial search. See the minimum requirements in readme.'); // @translate
         }
 
-        return '<p>'
-            . $view->translate('Use "Batch edit items" to convert coordinates to/from mapping markers (require module Mapping).') // @translate
-            . '</p>'
-            . '<p>'
-            . $view->translate('The jobs below are useless without module Cartography.') // @translate
-            . '<br/>'
-            . $view->translate('Reindex geometries or resources and annotations as geometry or geography.') // @translate
-            . '</p>' . $html;
+        return $html;
     }
 
     public function handleConfigForm(AbstractController $controller)
