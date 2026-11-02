@@ -1431,6 +1431,12 @@ class Module extends AbstractModule
     }
 
     /**
+     * Set the srid of the geographies of the saved resource.
+     *
+     * Only the rows of the resource are updated. The function to set the srid
+     * does not exist in MariaDB, where the srid stays 0, like for a standard
+     * save, so nothing is done there.
+     *
      * @todo Remove the fix of srid in geographic table after save (check dependency?).
      */
     public function fixSridInDatabase(Event $event): void
@@ -1442,16 +1448,30 @@ class Module extends AbstractModule
         }
 
         $services = $this->getServiceLocator();
+        if ($supportGeography === null
+            && !$services->get('ViewHelperManager')->get('databaseVersion')->supportGeographicSearch()
+        ) {
+            $supportGeography = false;
+            return;
+        }
+
+        $resource = $event->getParam('response')->getContent();
+        $resourceId = is_object($resource) && method_exists($resource, 'getId') ? (int) $resource->getId() : 0;
+        if (!$resourceId) {
+            return;
+        }
+
         /** @var \Doctrine\DBAL\Connection $connection */
         $connection = $services->get('Omeka\Connection');
         $srid = (int) $services->get('Omeka\Settings')->get('datatypegeometry_locate_srid', Geography::DEFAULT_SRID);
         $sql = <<<SQL
             UPDATE `data_type_geography`
             SET `value` = ST_SRID(`value`, $srid)
-            WHERE ST_SRID(`value`) != $srid;
+            WHERE `resource_id` = :resource_id
+                AND ST_SRID(`value`) != $srid;
             SQL;
         try {
-            $connection->executeStatement($sql);
+            $connection->executeStatement($sql, ['resource_id' => $resourceId]);
             $supportGeography = true;
         } catch (\Throwable $e) {
             $supportGeography = false;
