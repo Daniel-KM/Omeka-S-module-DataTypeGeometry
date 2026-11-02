@@ -3,6 +3,7 @@
 namespace DataTypeGeometry\Form;
 
 use DataTypeGeometry\DataType\Geography;
+use Common\Form\Element as CommonElement;
 use DataTypeGeometry\View\Helper\DatabaseVersion;
 use Laminas\Form\Element;
 use Laminas\Form\Form;
@@ -81,11 +82,11 @@ class ConfigForm extends Form
             ])
             ->add([
                 'name' => 'process_mode',
-                'type' => Element\Select::class,
+                'type' => CommonElement\OptionalRadio::class,
                 'options' => [
                     'tab' => 'jobs',
-                    'label' => 'Process job in background', // @translate
-                    'empty_option' => '',
+                    'label' => 'Process job', // @translate
+                    'value_column' => true,
                     'value_options' => [
                         'check' => [
                             'label' => 'Check', // @translate
@@ -135,7 +136,7 @@ class ConfigForm extends Form
                             'options' => [
                                 [
                                     'value' => 'truncate',
-                                    'label' => 'Remove all indexes (useless: each reindex removes the previous indexes)', // @translate
+                                    'label' => 'Remove all indexes', // @translate
                                     'disabled' => true,
                                 ],
                             ],
@@ -144,6 +145,8 @@ class ConfigForm extends Form
                 ],
                 'attributes' => [
                     'id' => 'process_mode',
+                    'required' => false,
+                    'style' => 'display: inline-block;',
                 ],
             ]);
 
