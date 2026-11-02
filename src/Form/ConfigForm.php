@@ -25,6 +25,11 @@ class ConfigForm extends Form
      */
     protected $translator;
 
+    /**
+     * @var \Laminas\View\Helper\Url
+     */
+    protected $urlHelper;
+
     protected $elementTabs = [
         'settings' => 'Settings', // @translate
         'jobs' => 'Jobs', // @translate
@@ -250,7 +255,153 @@ class ConfigForm extends Form
             ? $this->translator->translate('All geometric values are indexed.') // @translate
             : $this->translator->translate('Some geometric values are not indexed, so they are not found by the geographic search. Run the job "Reindex all", then check the malformed values in its logs.'); // @translate
 
-        return $html . sprintf('<p class="%1$s">%2$s</p>', $isComplete ? 'success' : 'warning', $escape($message));
+        $html .= sprintf('<p class="%1$s">%2$s</p>', $isComplete ? 'success' : 'warning', $escape($message));
+
+        // List the resources with issues, so they can be checked one by one.
+        $issues = [
+            [
+                'message' => 'Geometric values that are not indexed (for example a geometry in the body of an annotation): %d resources.', // @translate
+                'sql' => <<<'SQL'
+                    SELECT DISTINCT `v`.`resource_id`, `r`.`resource_type`
+                    FROM `value` AS `v`
+                    INNER JOIN `resource` AS `r` ON `r`.`id` = `v`.`resource_id`
+                    WHERE (`v`.`type` = "geography" AND NOT EXISTS (
+                            SELECT 1 FROM `data_type_geography` AS `g`
+                            WHERE `g`.`resource_id` = `v`.`resource_id` AND `g`.`property_id` = `v`.`property_id`
+                        ))
+                        OR (`v`.`type` = "geometry" AND NOT EXISTS (
+                            SELECT 1 FROM `data_type_geometry` AS `g`
+                            WHERE `g`.`resource_id` = `v`.`resource_id` AND `g`.`property_id` = `v`.`property_id`
+                        ))
+                    ORDER BY `v`.`resource_id`
+                    SQL,
+            ],
+            [
+                // Some functions may not be supported on a geographic srid by
+                // some databases.
+                'message' => 'Geographies out of the bounds of longitudes and latitudes, so they cannot be found on a map (they may be coordinates of an image that should be geometries): %d resources.', // @translate
+                'sql' => <<<'SQL'
+                    SELECT DISTINCT `g`.`resource_id`, `r`.`resource_type`
+                    FROM `data_type_geography` AS `g`
+                    INNER JOIN `resource` AS `r` ON `r`.`id` = `g`.`resource_id`
+                    WHERE ST_X(ST_Centroid(`g`.`value`)) NOT BETWEEN -180 AND 180
+                        OR ST_Y(ST_Centroid(`g`.`value`)) NOT BETWEEN -90 AND 90
+                    ORDER BY `g`.`resource_id`
+                    SQL,
+            ],
+        ];
+        if ($this->connection->executeQuery('SHOW TABLES LIKE "annotation_value"')->fetchOne()) {
+            $issues[] = [
+                'message' => 'Annotations with a geometric target without source, so they cannot be displayed nor fixed: %d annotations.', // @translate
+                'sql' => <<<'SQL'
+                    SELECT DISTINCT `v`.`resource_id`, "Annotate\\Entity\\Annotation" AS `resource_type`
+                    FROM `value` AS `v`
+                    INNER JOIN `annotation_value` AS `av` ON `av`.`id` = `v`.`id` AND `av`.`field` = "target"
+                    WHERE `v`.`type` IN ("geometry", "geography")
+                        AND NOT EXISTS (
+                            SELECT 1
+                            FROM `value` AS `s`
+                            INNER JOIN `annotation_value` AS `sav` ON `sav`.`id` = `s`.`id` AND `sav`.`field` = "target"
+                            INNER JOIN `property` AS `p` ON `p`.`id` = `s`.`property_id` AND `p`.`local_name` = "hasSource"
+                            WHERE `s`.`resource_id` = `v`.`resource_id`
+                        )
+                    ORDER BY `v`.`resource_id`
+                    SQL,
+            ];
+        }
+
+        foreach ($issues as $issue) {
+            try {
+                $rows = $this->connection->executeQuery($issue['sql'])->fetchAllKeyValue();
+            } catch (\Throwable $e) {
+                continue;
+            }
+            if (!$rows) {
+                continue;
+            }
+            $html .= sprintf(
+                '<p class="warning">%s</p>',
+                $escape(sprintf($this->translator->translate($issue['message']), count($rows)))
+            );
+            // One link by resource type to the browse page, by chunks to keep
+            // a short url.
+            $byType = [];
+            foreach ($rows as $id => $resourceType) {
+                $byType[$resourceType][] = (int) $id;
+            }
+            // A value annotation has no admin page, so use the resource of the
+            // annotated value.
+            if (!empty($byType['Omeka\\Entity\\ValueAnnotation'])) {
+                $owners = $this->connection->executeQuery(
+                    'SELECT DISTINCT `v`.`resource_id`, `r`.`resource_type` FROM `value` AS `v` INNER JOIN `resource` AS `r` ON `r`.`id` = `v`.`resource_id` WHERE `v`.`value_annotation_id` IN (:ids)',
+                    ['ids' => $byType['Omeka\\Entity\\ValueAnnotation']],
+                    ['ids' => \Doctrine\DBAL\Connection::PARAM_INT_ARRAY]
+                )->fetchAllKeyValue();
+                unset($byType['Omeka\\Entity\\ValueAnnotation']);
+                foreach ($owners as $id => $resourceType) {
+                    $byType[$resourceType][] = (int) $id;
+                }
+                $byType = array_map(fn ($ids) => array_values(array_unique($ids)), $byType);
+            }
+            $links = [];
+            foreach ($byType as $resourceType => $ids) {
+                foreach (array_chunk($ids, 500) as $chunk) {
+                    $label = sprintf('%1$s (%2$d)', $this->resourceTypeLabel((string) $resourceType), count($chunk));
+                    $url = $this->resourceBrowseUrl((string) $resourceType, $chunk);
+                    $links[] = $url
+                        ? sprintf('<a href="%1$s" target="_blank" rel="noopener">%2$s</a>', $escape($url), $escape($label))
+                        : $escape($label . ': ' . implode(',', $chunk));
+                }
+            }
+            $html .= '<p>' . implode(' · ', $links) . '</p>';
+        }
+
+        return $html;
+    }
+
+    protected function resourceTypeLabel(string $resourceType): string
+    {
+        $labels = [
+            'Omeka\\Entity\\Item' => 'Items', // @translate
+            'Omeka\\Entity\\ItemSet' => 'Item sets', // @translate
+            'Omeka\\Entity\\Media' => 'Media', // @translate
+            'Annotate\\Entity\\Annotation' => 'Annotations', // @translate
+        ];
+        return isset($labels[$resourceType])
+            ? $this->translator->translate($labels[$resourceType])
+            : $resourceType;
+    }
+
+    /**
+     * Get the admin url to browse a list of resources, if available.
+     */
+    protected function resourceBrowseUrl(string $resourceType, array $ids): ?string
+    {
+        if (!$this->urlHelper) {
+            return null;
+        }
+        $controllers = [
+            'Omeka\\Entity\\Item' => 'item',
+            'Omeka\\Entity\\ItemSet' => 'item-set',
+            'Omeka\\Entity\\Media' => 'media',
+        ];
+        $options = ['query' => ['id' => implode(',', $ids)]];
+        try {
+            if ($resourceType === 'Annotate\\Entity\\Annotation') {
+                return $this->urlHelper->__invoke('admin/annotate', [], $options);
+            }
+            return isset($controllers[$resourceType])
+                ? $this->urlHelper->__invoke('admin/default', ['controller' => $controllers[$resourceType], 'action' => 'browse'], $options)
+                : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    public function setUrlHelper(\Laminas\View\Helper\Url $urlHelper): self
+    {
+        $this->urlHelper = $urlHelper;
+        return $this;
     }
 
     public function setConnection(\Doctrine\DBAL\Connection $connection): self
