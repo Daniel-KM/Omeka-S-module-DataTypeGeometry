@@ -73,12 +73,13 @@ abstract class AbstractDataType extends BaseAbstractDataType implements DataType
         // TODO Replace the srid by the uri and prepend it to the @value.
         // The default uri is http://www.opengis.net/def/crs/OGC/1.3/CRS84 (srid
         // 4326) according to the standard.
-        // TODO Find a way to output a cleaned wkt from the value, without srid (without connection).
-        $geometry = $this->getGeometryFromValue($value->value());
-        $srid = $geometry->getSrid();
-        $string = preg_replace('/\s+/', ' ', $value->value());
-        if ($srid && stripos($string, 'srid') !== false) {
-            $string = trim(substr($string, strpos($string, ';') + 1));
+        // The srid is read from the prefix of the wkt, if any, without parsing
+        // the whole geometry.
+        $string = preg_replace('/\s+/', ' ', (string) $value->value());
+        $srid = null;
+        if (preg_match('/^\s*SRID\s*=\s*(\d+)\s*;\s*(.*)$/i', $string, $matches)) {
+            $srid = (int) $matches[1] ?: null;
+            $string = trim($matches[2]);
         }
         $result = [];
         $result['@value'] = $string;
