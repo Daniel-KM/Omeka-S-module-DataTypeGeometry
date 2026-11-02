@@ -29,7 +29,7 @@
     },
     "require": {
         "longitude-one/doctrine-spatial": "^3.0",
-        "sempia/external-assets": "^1.1"
+        "sempia/external-assets": "^1.3"
     },
     "_comment (replace)": "Doctrine is provided by Omeka, that overrides some of its classes (see bootstrap.php and application/data/overrides/). A copy in the module would be loaded first by its own autoloader and would break the overrides, so these packages are never installed here.",
     "replace": {
