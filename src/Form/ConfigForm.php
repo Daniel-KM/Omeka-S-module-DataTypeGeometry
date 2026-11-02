@@ -15,9 +15,20 @@ class ConfigForm extends Form
      */
     protected $databaseVersion;
 
+    /**
+     * @var \Doctrine\DBAL\Connection
+     */
+    protected $connection;
+
+    /**
+     * @var \Laminas\I18n\Translator\TranslatorInterface
+     */
+    protected $translator;
+
     protected $elementTabs = [
         'settings' => 'Settings', // @translate
         'jobs' => 'Jobs', // @translate
+        'audit' => 'Audit', // @translate
     ];
 
     public function init(): void
@@ -164,6 +175,17 @@ class ConfigForm extends Form
                 ],
             ]);
 
+        $this
+            ->add([
+                'name' => 'datatypegeometry_audit',
+                'type' => CommonElement\Note::class,
+                'options' => [
+                    'tab' => 'audit',
+                    'text' => $this->auditHtml(),
+                    'disable_html_escape' => true,
+                ],
+            ]);
+
         $inputFilter = $this->getInputFilter();
         $inputFilter
             ->add([
@@ -178,6 +200,69 @@ class ConfigForm extends Form
                 'name' => 'process_mode',
                 'required' => false,
             ]);
+    }
+
+    /**
+     * Compare the number of geometric values and of indexed values.
+     *
+     * The queries are quick, even on big bases, since they use only the index
+     * of the data types and the tables of the indexes.
+     */
+    protected function auditHtml(): string
+    {
+        if (!$this->connection || !$this->translator) {
+            return '';
+        }
+
+        $values = $this->connection
+            ->executeQuery('SELECT `type`, COUNT(*) FROM `value` WHERE `type` IN ("geometry", "geography") GROUP BY `type`')
+            ->fetchAllKeyValue();
+        $indexes = [
+            'geometry' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM `data_type_geometry`'),
+            'geography' => (int) $this->connection->fetchOne('SELECT COUNT(*) FROM `data_type_geography`'),
+        ];
+        $labels = [
+            'geometry' => $this->translator->translate('Geometries'), // @translate
+            'geography' => $this->translator->translate('Geographies'), // @translate
+        ];
+
+        $escape = fn ($string) => htmlspecialchars((string) $string, ENT_QUOTES | ENT_HTML5);
+        $rows = '';
+        $isComplete = true;
+        foreach ($indexes as $dataType => $indexed) {
+            $total = (int) ($values[$dataType] ?? 0);
+            $isComplete = $isComplete && $total === $indexed;
+            $rows .= sprintf(
+                '<tr><td>%1$s</td><td>%2$d</td><td>%3$d</td></tr>',
+                $escape($labels[$dataType]), $total, $indexed
+            );
+        }
+
+        $html = sprintf(
+            '<table class="tablesaw"><thead><tr><th>%1$s</th><th>%2$s</th><th>%3$s</th></tr></thead><tbody>%4$s</tbody></table>',
+            $escape($this->translator->translate('Data type')), // @translate
+            $escape($this->translator->translate('Values')), // @translate
+            $escape($this->translator->translate('Indexed values')), // @translate
+            $rows
+        );
+
+        $message = $isComplete
+            ? $this->translator->translate('All geometric values are indexed.') // @translate
+            : $this->translator->translate('Some geometric values are not indexed, so they are not found by the geographic search. Run the job "Reindex all", then check the malformed values in its logs.'); // @translate
+
+        return $html . sprintf('<p class="%1$s">%2$s</p>', $isComplete ? 'success' : 'warning', $escape($message));
+    }
+
+    public function setConnection(\Doctrine\DBAL\Connection $connection): self
+    {
+        $this->connection = $connection;
+        return $this;
+    }
+
+    public function setTranslator(\Laminas\I18n\Translator\TranslatorInterface $translator): self
+    {
+        $this->translator = $translator;
+        return $this;
     }
 
     public function setDatabaseVersion(DatabaseVersion $databaseVersion): self

@@ -21,6 +21,8 @@ class ConfigFormFactory implements FactoryInterface
         ];
         $form = new ConfigForm(null, $options);
         return $form
-            ->setDatabaseVersion($services->get('ViewHelperManager')->get('databaseVersion'));
+            ->setDatabaseVersion($services->get('ViewHelperManager')->get('databaseVersion'))
+            ->setConnection($services->get('Omeka\Connection'))
+            ->setTranslator($services->get('MvcTranslator'));
     }
 }
