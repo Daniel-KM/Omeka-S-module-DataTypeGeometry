@@ -152,7 +152,7 @@ class IndexGeometries extends AbstractJob
             : 'resources';
         $resourceTypes = $isAnnotation
             ? '"Annotate\\\\Entity\\\\Annotation", "Annotate\\\\Entity\\\\AnnotationBody", "Annotate\\\\Entity\\\\AnnotationTarget"'
-            : '"Omeka\\\\Entity\\\\Item", "Omeka\\\\Entity\\\\ItemSet", "Omeka\\\\Entity\\\\Media"';
+            : '"Omeka\\\\Entity\\\\Item", "Omeka\\\\Entity\\\\ItemSet", "Omeka\\\\Entity\\\\Media", "Omeka\\\\Entity\\\\ValueAnnotation", "DigitalObject\\\\Entity\\\\DigitalObject"';
         $dataType = $isGeography
             ? 'geography'
             : 'geometry';
