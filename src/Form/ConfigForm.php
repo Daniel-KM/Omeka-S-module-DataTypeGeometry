@@ -49,35 +49,77 @@ class ConfigForm extends Form
                 ],
             ]);
 
+        $hasAnnotate = (bool) $this->getOption('is_annotate_active');
+        $hasCartography = $hasAnnotate && $this->getOption('is_cartography_active');
+
         $this
             ->add([
                 'name' => 'process_mode',
-                'type' => Element\Radio::class,
+                'type' => Element\Select::class,
                 'options' => [
                     'label' => 'Process job in background', // @translate
+                    'info' => 'The tasks about annotations require the module Annotate and the tasks about annotation targets require the module Cartography.', // @translate
+                    'empty_option' => '',
                     'value_options' => [
-                        'common' => 'Common (update values, reindex resources and annotations as geometries, and targets according to data)',
-                        'resources reindex' => 'Reindex resources without update of values', // @translate
-                        'resources geometry' => 'Set resources as geometry', // @translate
-                        'resources geography' => 'Set resources as geography', // @translate
-                        'annotations reindex' => 'Reindex annotations without update of values', // @translate
-                        'annotations geometry' => 'Set annotations as geometry', // @translate
-                        'annotations geography' => 'Set annotations as geography', // @translate
-                        'cartography' => 'Annotation targets (geometry if image, geography if map)', // @translate
-                        'check' => 'Basic check any geo value well-formedness', // @translate
-                        'check geometry' => 'Basic check geometries well-formedness', // @translate
-                        'check geography' => 'Basic check geographies well-formedness', // @translate
-                        'fix linestring' => 'Replace bad linestrings by points', // @translate
-                        'truncate' => 'Remove all indexes', // @translate
+                        'check' => [
+                            'label' => 'Check', // @translate
+                            'options' => [
+                                'check' => 'Check well-formedness of all geometric values', // @translate
+                                'check geometry' => 'Check well-formedness of geometries', // @translate
+                                'check geography' => 'Check well-formedness of geographies', // @translate
+                                'fix linestring' => 'Replace bad linestrings by points', // @translate
+                            ],
+                        ],
+                        'reindex' => [
+                            'label' => 'Reindex (values are not modified)', // @translate
+                            'options' => [
+                                'common' => 'Reindex all (resources, annotations and annotation targets)', // @translate
+                                'resources reindex' => 'Reindex resources', // @translate
+                                [
+                                    'value' => 'annotations reindex',
+                                    'label' => 'Reindex annotations', // @translate
+                                    'disabled' => !$hasAnnotate,
+                                ],
+                                [
+                                    'value' => 'cartography',
+                                    'label' => 'Annotation targets (geometry if image, geography if map)', // @translate
+                                    'disabled' => !$hasCartography,
+                                ],
+                            ],
+                        ],
+                        'convert' => [
+                            'label' => 'Convert (all geometric values are modified)', // @translate
+                            'options' => [
+                                'resources geometry' => 'Set resources as geometry', // @translate
+                                'resources geography' => 'Set resources as geography', // @translate
+                                [
+                                    'value' => 'annotations geometry',
+                                    'label' => 'Set annotations as geometry', // @translate
+                                    'disabled' => !$hasAnnotate,
+                                ],
+                                [
+                                    'value' => 'annotations geography',
+                                    'label' => 'Set annotations as geography', // @translate
+                                    'disabled' => !$hasAnnotate,
+                                ],
+                            ],
+                        ],
+                        'maintenance' => [
+                            'label' => 'Maintenance', // @translate
+                            'options' => [
+                                [
+                                    'value' => 'truncate',
+                                    'label' => 'Remove all indexes (useless: each reindex removes the previous indexes)', // @translate
+                                    'disabled' => true,
+                                ],
+                            ],
+                        ],
                     ],
                 ],
                 'attributes' => [
                     'id' => 'process_mode',
                 ],
             ]);
-
-        // Fix the formatting issue of the label in Omeka.
-        $this->get('process_mode')->setLabelAttributes(['style' => 'display: inline-block']);
 
         $this
             ->add([
