@@ -196,12 +196,11 @@ class IndexGeometries extends AbstractJob
                 $dataTypes = '"' . $dataType . '"';
             }
 
-            $srid = $table === 'data_type_geography' ? $defaultSrid : 0;
-
-            // Keep the existing srid in all cases, even for geometries.
+            // Insert without srid like a standard save, so the axis order of a
+            // geographic srid is never applied to the wkt (MySQL 8).
             $sql = <<<SQL
                 INSERT INTO `$table` (`resource_id`, `property_id`, `value`)
-                SELECT `resource_id`, `property_id`, GeomFromText(`value`, $srid)
+                SELECT `resource_id`, `property_id`, ST_GeomFromText(`value`)
                 FROM `value`
                 INNER JOIN `resource` ON `resource`.`id` = `value`.`resource_id`
                 WHERE `resource`.`resource_type` IN ($resourceTypes)
@@ -212,7 +211,7 @@ class IndexGeometries extends AbstractJob
             $connection->executeStatement($sql);
             $sql = <<<SQL
                 INSERT INTO `$table` (`resource_id`, `property_id`, `value`)
-                SELECT `resource_id`, `property_id`, GeomFromText(TRIM(SUBSTRING_INDEX(`value`, ';', -1)), SUBSTRING_INDEX(SUBSTRING_INDEX(`value`, ';', 1), '=', -1))
+                SELECT `resource_id`, `property_id`, ST_GeomFromText(TRIM(SUBSTRING_INDEX(`value`, ';', -1)))
                 FROM `value`
                 INNER JOIN `resource` ON `resource`.`id` = `value`.`resource_id`
                 WHERE `resource`.`resource_type` IN ($resourceTypes)
@@ -222,6 +221,8 @@ class IndexGeometries extends AbstractJob
                 SQL;
             $connection->executeStatement($sql);
         }
+
+        $this->fixGeographySrid($defaultSrid);
 
         $logger->info(
             'Geometries were indexed.' // @translate
@@ -257,36 +258,42 @@ class IndexGeometries extends AbstractJob
         $defaultSrid = (int) $this->getServiceLocator()->get('Omeka\Settings')
             ->get('datatypegeometry_locate_srid', 4326);
 
+        // Since Annotate 3.4.12, the values of a target are values of the
+        // annotation, listed with the field "target" in table annotation_value.
+
         // Set all targets wkt a geography (only for property "rdf:value").
         $sql = <<<SQL
-            UPDATE value
-            INNER JOIN annotation_target ON annotation_target.id = value.resource_id
-            INNER JOIN resource ON resource.id = value.resource_id
-            SET type = "geography", lang = NULL, value_resource_id = NULL, uri = NULL
-            WHERE resource.resource_type = "Annotate\\\\Entity\\\\AnnotationTarget"
-            AND value.type IN ("geometry", "geography")
-            AND value.property_id = $rdfValue;
+            UPDATE `value`
+            INNER JOIN `annotation_value` ON `annotation_value`.`id` = `value`.`id`
+                AND `annotation_value`.`field` = "target"
+            SET `value`.`type` = "geography", `value`.`lang` = NULL, `value`.`value_resource_id` = NULL, `value`.`uri` = NULL
+            WHERE `value`.`type` IN ("geometry", "geography")
+            AND `value`.`property_id` = $rdfValue;
             SQL;
-
         $connection->executeStatement($sql);
+
         // Set all media targets (via oa:hasSelector) wkt a geometry (only for
-        // "rdf:value").
+        // "rdf:value"). The selector is a value of the same target part. The
+        // double sub-query avoids the error 1093 of MySQL.
         $sql = <<<SQL
             UPDATE `value`
-            INNER JOIN `annotation_target` ON annotation_target.id = value.resource_id
-            SET type = "geometry", lang = NULL, value_resource_id = NULL, uri = NULL
-            WHERE value.type IN ("geometry", "geography")
-            AND value.property_id = $rdfValue
-            AND value.resource_id IN (
-            SELECT resource_id FROM (
-                SELECT DISTINCT value.resource_id
-                FROM `value`
-                INNER JOIN `annotation_target` ON annotation_target.id = value.resource_id
-                INNER JOIN `resource` ON resource.id = value.value_resource_id
-                    AND resource.resource_type = "Omeka\\\\Entity\\\\Media"
-                WHERE value.property_id = $oaHasSelector
-                AND value.value_resource_id IS NOT NULL
-            ) AS w
+            SET `value`.`type` = "geometry", `value`.`lang` = NULL, `value`.`value_resource_id` = NULL, `value`.`uri` = NULL
+            WHERE `value`.`type` IN ("geometry", "geography")
+            AND `value`.`property_id` = $rdfValue
+            AND `value`.`id` IN (
+            SELECT `id` FROM (
+                SELECT DISTINCT `target`.`id`
+                FROM `annotation_value` AS `target`
+                INNER JOIN `annotation_value` AS `part`
+                    ON `part`.`annotation_id` = `target`.`annotation_id`
+                    AND `part`.`ordinal` = `target`.`ordinal`
+                    AND `part`.`field` = "target"
+                INNER JOIN `value` AS `selector` ON `selector`.`id` = `part`.`id`
+                    AND `selector`.`property_id` = $oaHasSelector
+                INNER JOIN `resource` ON `resource`.`id` = `selector`.`value_resource_id`
+                    AND `resource`.`resource_type` IN ("Omeka\\\\Entity\\\\Media", "DigitalObject\\\\Entity\\\\DigitalObject")
+                WHERE `target`.`field` = "target"
+            ) AS `w`
             );
             SQL;
         $connection->executeStatement($sql);
@@ -299,55 +306,72 @@ class IndexGeometries extends AbstractJob
             'geometry' => 'data_type_geometry' ,
         ];
         foreach ($tables as $dataType => $table) {
-            $srid = $table === 'data_type_geography' ? $defaultSrid : 0;
-
             // Remove existing index for annotation targets only.
             $sql = <<<SQL
                 DELETE FROM `$table`
-                WHERE EXISTS (
+                WHERE `$table`.`property_id` = $rdfValue
+                AND EXISTS (
                     SELECT 1
-                    FROM annotation_target
-                    INNER JOIN `resource` ON resource.id = annotation_target.id
-                    WHERE resource.resource_type = "Annotate\\\\Entity\\\\AnnotationTarget"
-                    AND resource.id = $table.resource_id
-                    AND $table.property_id = $rdfValue
+                    FROM `resource`
+                    WHERE `resource`.`id` = `$table`.`resource_id`
+                    AND `resource`.`resource_type` = "Annotate\\\\Entity\\\\Annotation"
                 );
                 SQL;
             $connection->executeStatement($sql);
 
-            // Index annotation targets.
-            // Keep the existing srid in all cases, even for geometries.
+            // Index annotation targets without srid like a standard save.
             $sql = <<<SQL
-                INSERT INTO `$table` (resource_id, property_id, value)
-                SELECT resource_id, property_id, GeomFromText(value, $srid)
-                FROM value
-                INNER JOIN annotation_target ON annotation_target.id = value.resource_id
-                INNER JOIN resource ON resource.id = value.resource_id
-                WHERE resource.resource_type = "Annotate\\\\Entity\\\\AnnotationTarget"
-                AND value.type = "$dataType"
-                AND value.property_id = $rdfValue
-                AND value.value NOT LIKE "SRID%"
-                ORDER BY value.id ASC;
+                INSERT INTO `$table` (`resource_id`, `property_id`, `value`)
+                SELECT `value`.`resource_id`, `value`.`property_id`, ST_GeomFromText(`value`.`value`)
+                FROM `value`
+                INNER JOIN `annotation_value` ON `annotation_value`.`id` = `value`.`id`
+                    AND `annotation_value`.`field` = "target"
+                WHERE `value`.`type` = "$dataType"
+                AND `value`.`property_id` = $rdfValue
+                AND `value`.`value` NOT LIKE "SRID%"
+                ORDER BY `value`.`id` ASC;
                 SQL;
             $connection->executeStatement($sql);
             $sql = <<<SQL
-                INSERT INTO `$table` (resource_id, property_id, value)
-                SELECT resource_id, property_id, GeomFromText(TRIM(SUBSTRING_INDEX(value, ';', -1)), SUBSTRING_INDEX(SUBSTRING_INDEX(value, ';', 1), '=', -1))
-                FROM value
-                INNER JOIN annotation_target ON annotation_target.id = value.resource_id
-                INNER JOIN resource ON resource.id = value.resource_id
-                WHERE resource.resource_type = "Annotate\\\\Entity\\\\AnnotationTarget"
-                AND value.type = "$dataType"
-                AND value.property_id = $rdfValue
-                AND value.value LIKE "SRID%"
-                ORDER BY value.id ASC;
+                INSERT INTO `$table` (`resource_id`, `property_id`, `value`)
+                SELECT `value`.`resource_id`, `value`.`property_id`, ST_GeomFromText(TRIM(SUBSTRING_INDEX(`value`.`value`, ';', -1)))
+                FROM `value`
+                INNER JOIN `annotation_value` ON `annotation_value`.`id` = `value`.`id`
+                    AND `annotation_value`.`field` = "target"
+                WHERE `value`.`type` = "$dataType"
+                AND `value`.`property_id` = $rdfValue
+                AND `value`.`value` LIKE "SRID%"
+                ORDER BY `value`.`id` ASC;
                 SQL;
             $connection->executeStatement($sql);
         }
 
+        $this->fixGeographySrid($defaultSrid);
+
         $logger->info(
             'Geometries were indexed for annotation targets.' // @translate
         );
+    }
+
+    /**
+     * Set the srid of the geographies, like the module after a standard save.
+     *
+     * The update is not supported by MariaDB, where the srid stays 0, like for
+     * a standard save.
+     *
+     * @see \DataTypeGeometry\Module::fixSridInDatabase()
+     */
+    protected function fixGeographySrid(int $srid): void
+    {
+        $sql = <<<SQL
+            UPDATE `data_type_geography`
+            SET `value` = ST_SRID(`value`, $srid)
+            WHERE ST_SRID(`value`) != $srid;
+            SQL;
+        try {
+            $this->connection->executeStatement($sql);
+        } catch (\Throwable $e) {
+        }
     }
 
     /**
