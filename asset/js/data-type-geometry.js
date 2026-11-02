@@ -39,14 +39,10 @@
                 // TODO Check all x and y, that should be below 180 and 90.
             }
         } else if (datatype === 'geometry') {
-            if (val.includes('MULTIPOINT') || val.includes('MULTILINE') || val.includes('MULTIPOLYGON')) {
-                message = Omeka.jsTranslate('"multipoint", "multiline" and "multipolygon" are not supported for now. Use collection instead.');
-            } else {
-                try {
-                    primitive = Terraformer.wktToGeoJSON(val);
-                } catch (err) {
-                    message = invalidMessage(element);
-                }
+            try {
+                primitive = Terraformer.wktToGeoJSON(val);
+            } catch (err) {
+                message = invalidMessage(element);
             }
         } else {
             return false;
