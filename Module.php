@@ -834,10 +834,9 @@ class Module extends AbstractModule
         if ($doMapping && $this->isModuleActive('Mapping')) {
             $sql = <<<SQL
                 INSERT INTO `mapping_feature`
-                    (`item_id`, `media_id`, `label`, `geography`)
+                    (`item_id`, `label`, `geography`)
                 SELECT DISTINCT
                     `value`.`resource_id`,
-                    NULL,
                     `value`.`value`,
                     ST_GeomFromText(CONCAT(
                         "POINT(",
@@ -1081,10 +1080,9 @@ class Module extends AbstractModule
 
         $sql = <<<SQL
             INSERT INTO `mapping_feature`
-                (`item_id`, `media_id`, `label`, `geography`)
+                (`item_id`, `label`, `geography`)
             SELECT DISTINCT
                 `value`.`resource_id`,
-                NULL,
                 NULL,
                 ST_GeomFromText(CONCAT(
                     "POINT(",
