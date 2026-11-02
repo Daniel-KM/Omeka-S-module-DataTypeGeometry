@@ -39,6 +39,7 @@ class IndexGeometries extends AbstractJob
             'check geometry',
             'check geography',
             'fix linestring',
+            'fix selectors',
             'truncate',
         ];
         if (!in_array($processMode, $processModes)) {
@@ -49,7 +50,7 @@ class IndexGeometries extends AbstractJob
         }
 
         $needAnnotate = strpos($processMode, 'annotations') === 0
-            || $processMode === 'cartography';
+            || in_array($processMode, ['cartography', 'fix selectors']);
         if ($needAnnotate && !$this->hasAnnotate()) {
             $this->logger->err(
                 'The task "{task}" requires the module Annotate.', // @translate
@@ -93,6 +94,10 @@ class IndexGeometries extends AbstractJob
                 break;
             case 'fix linestring':
                 $this->fix(['fix' => ['linestring']]);
+                break;
+            case 'fix selectors':
+                $this->fixSelectors();
+                $this->indexCartographyTargets();
                 break;
             case 'truncate':
                 $this->truncate();
@@ -523,6 +528,135 @@ class IndexGeometries extends AbstractJob
                     }
                     break;
             }
+        }
+    }
+
+    /**
+     * Add the missing selector of the annotation targets drawn on an image.
+     *
+     * Old versions of the module Cartography saved some targets drawn on an
+     * image without the media as selector, so they were typed as geographies,
+     * although their coordinates are pixels. Only the targets out of the
+     * bounds of longitudes and latitudes are fixed, when the source item has a
+     * single media, since a target on a map has no selector too.
+     */
+    protected function fixSelectors(): void
+    {
+        $easyMeta = $this->getServiceLocator()->get('Common\EasyMeta');
+        $rdfValue = $easyMeta->propertyId('rdf:value');
+        $oaHasSource = $easyMeta->propertyId('oa:hasSource');
+        $oaHasSelector = $easyMeta->propertyId('oa:hasSelector');
+        if (!$rdfValue || !$oaHasSource || !$oaHasSelector) {
+            $this->logger->err(
+                'The properties "rdf:value", "oa:hasSource" and "oa:hasSelector" are required.' // @translate
+            );
+            return;
+        }
+
+        // The bounds are checked on the indexes, where the wkt is already
+        // parsed, so a malformed value cannot break the query.
+        $outOfBounds = function (string $table) use ($rdfValue): string {
+            return <<<SQL
+                EXISTS (
+                    SELECT 1
+                    FROM `$table` AS `geo`
+                    WHERE `geo`.`resource_id` = `value`.`resource_id`
+                        AND `geo`.`property_id` = $rdfValue
+                        AND (ST_X(ST_Centroid(`geo`.`value`)) NOT BETWEEN -180 AND 180
+                            OR ST_Y(ST_Centroid(`geo`.`value`)) NOT BETWEEN -90 AND 90)
+                )
+                SQL;
+        };
+        $sql = <<<SQL
+            SELECT `value`.`id`, `value`.`resource_id`, `value`.`is_public`, `target`.`ordinal`,
+                (
+                    SELECT `source`.`value_resource_id`
+                    FROM `value` AS `source`
+                    INNER JOIN `annotation_value` AS `source_part`
+                        ON `source_part`.`id` = `source`.`id`
+                        AND `source_part`.`field` = "target"
+                        AND `source_part`.`ordinal` = `target`.`ordinal`
+                    WHERE `source`.`resource_id` = `value`.`resource_id`
+                        AND `source`.`property_id` = $oaHasSource
+                    LIMIT 1
+                ) AS `item_id`
+            FROM `value`
+            INNER JOIN `annotation_value` AS `target`
+                ON `target`.`id` = `value`.`id`
+                AND `target`.`field` = "target"
+            WHERE `value`.`property_id` = $rdfValue
+                AND `value`.`type` IN ("geometry", "geography")
+                AND ({$outOfBounds('data_type_geography')} OR {$outOfBounds('data_type_geometry')})
+                AND NOT EXISTS (
+                    SELECT 1
+                    FROM `value` AS `selector`
+                    INNER JOIN `annotation_value` AS `selector_part`
+                        ON `selector_part`.`id` = `selector`.`id`
+                        AND `selector_part`.`field` = "target"
+                        AND `selector_part`.`ordinal` = `target`.`ordinal`
+                    WHERE `selector`.`resource_id` = `value`.`resource_id`
+                        AND `selector`.`property_id` = $oaHasSelector
+                )
+            ORDER BY `value`.`id`
+            SQL;
+        $targets = $this->connection->executeQuery($sql)->fetchAllAssociative();
+        if (!$targets) {
+            $this->logger->notice(
+                'No annotation target without selector found.' // @translate
+            );
+            return;
+        }
+
+        // Get the media of the source items that have a single media.
+        $itemIds = array_values(array_unique(array_filter(array_map('intval', array_column($targets, 'item_id')))));
+        $singleMedia = $itemIds
+            ? $this->connection->executeQuery(
+                'SELECT `item_id`, MIN(`id`) FROM `media` WHERE `item_id` IN (:ids) GROUP BY `item_id` HAVING COUNT(*) = 1',
+                ['ids' => $itemIds],
+                ['ids' => \Doctrine\DBAL\Connection::PARAM_INT_ARRAY]
+            )->fetchAllKeyValue()
+            : [];
+
+        $fixed = [];
+        $notFixed = [];
+        $this->connection->beginTransaction();
+        try {
+            foreach ($targets as $target) {
+                $mediaId = $singleMedia[(int) $target['item_id']] ?? null;
+                if (!$mediaId) {
+                    $notFixed[] = (int) $target['resource_id'];
+                    continue;
+                }
+                $this->connection->insert('`value`', [
+                    'resource_id' => (int) $target['resource_id'],
+                    'property_id' => $oaHasSelector,
+                    'type' => 'resource',
+                    'value_resource_id' => (int) $mediaId,
+                    'is_public' => (int) $target['is_public'],
+                ]);
+                $this->connection->insert('`annotation_value`', [
+                    'id' => (int) $this->connection->lastInsertId(),
+                    'annotation_id' => (int) $target['resource_id'],
+                    'field' => 'target',
+                    'ordinal' => (int) $target['ordinal'],
+                ]);
+                $fixed[] = (int) $target['resource_id'];
+            }
+            $this->connection->commit();
+        } catch (\Throwable $e) {
+            $this->connection->rollBack();
+            throw $e;
+        }
+
+        $this->logger->notice(
+            'The media was added as selector to {count} annotation targets drawn on an image: {ids}.', // @translate
+            ['count' => count($fixed), 'ids' => implode(', ', $fixed)]
+        );
+        if ($notFixed) {
+            $this->logger->warn(
+                'These {count} annotations cannot be fixed automatically, since their source has no media or several ones: {ids}.', // @translate
+                ['count' => count($notFixed), 'ids' => implode(', ', array_unique($notFixed))]
+            );
         }
     }
 }

@@ -111,6 +111,11 @@ class ConfigForm extends Form
                                 'check geometry' => 'Check well-formedness of geometries', // @translate
                                 'check geography' => 'Check well-formedness of geographies', // @translate
                                 'fix linestring' => 'Replace bad linestrings by points', // @translate
+                                [
+                                    'value' => 'fix selectors',
+                                    'label' => 'Add the image as selector to the annotation targets out of the bounds of a map, when the source has a single media', // @translate
+                                    'disabled' => !$hasCartography,
+                                ],
                             ],
                         ],
                         'reindex' => [
