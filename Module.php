@@ -31,6 +31,39 @@ if (!defined('COMMON_PSR4_FALLBACK')) {
     }
 }
 
+// Without the module Common, the class cannot be declared since it uses its
+// trait, and the fatal error would break the whole site. So declare a minimal
+// module that explains the issue instead.
+if (!trait_exists(\Common\TraitModule::class)) {
+    class Module extends \Omeka\Module\AbstractModule
+    {
+        public function install(\Laminas\ServiceManager\ServiceLocatorInterface $services)
+        {
+            $this->requireCommon($services);
+        }
+
+        public function upgrade($oldVersion, $newVersion, \Laminas\ServiceManager\ServiceLocatorInterface $services)
+        {
+            $this->requireCommon($services);
+        }
+
+        public function uninstall(\Laminas\ServiceManager\ServiceLocatorInterface $services)
+        {
+            $this->requireCommon($services);
+        }
+
+        protected function requireCommon(\Laminas\ServiceManager\ServiceLocatorInterface $services): void
+        {
+            $message = new \Omeka\Stdlib\Message(
+                $services->get('MvcTranslator')->translate('The module "%1$s" requires the module "%2$s", version %3$s or later.'), // @translate
+                'Data Type Geometry', 'Common', '3.4.95'
+            );
+            throw new \Omeka\Module\Exception\ModuleCannotInstallException((string) $message);
+        }
+    }
+    return;
+}
+
 use Common\Stdlib\PsrMessage;
 use Common\TraitModule;
 use DataTypeGeometry\DataType\Geography;
