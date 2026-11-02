@@ -295,20 +295,26 @@ class ConfigForm extends Form
                     SQL,
             ],
         ];
-        if ($this->connection->executeQuery('SHOW TABLES LIKE "annotation_value"')->fetchOne()) {
+        $hasSource = $this->connection->executeQuery('SHOW TABLES LIKE "annotation_value"')->fetchOne()
+            ? (int) $this->connection->fetchOne(
+                'SELECT `property`.`id` FROM `property` INNER JOIN `vocabulary` ON `vocabulary`.`id` = `property`.`vocabulary_id` WHERE `vocabulary`.`prefix` = "oa" AND `property`.`local_name` = "hasSource"'
+            )
+            : 0;
+        if ($hasSource) {
+            // The property "oa:hasSource" is used only in the targets, so the
+            // part of the source is not checked, that is quicker.
             $issues[] = [
                 'message' => 'Annotations with a geometric target without source, so they cannot be displayed nor fixed: %d annotations.', // @translate
-                'sql' => <<<'SQL'
-                    SELECT DISTINCT `v`.`resource_id`, "Annotate\\Entity\\Annotation" AS `resource_type`
+                'sql' => <<<SQL
+                    SELECT DISTINCT `v`.`resource_id`, "Annotate\\\\Entity\\\\Annotation" AS `resource_type`
                     FROM `value` AS `v`
                     INNER JOIN `annotation_value` AS `av` ON `av`.`id` = `v`.`id` AND `av`.`field` = "target"
                     WHERE `v`.`type` IN ("geometry", "geography")
                         AND NOT EXISTS (
                             SELECT 1
                             FROM `value` AS `s`
-                            INNER JOIN `annotation_value` AS `sav` ON `sav`.`id` = `s`.`id` AND `sav`.`field` = "target"
-                            INNER JOIN `property` AS `p` ON `p`.`id` = `s`.`property_id` AND `p`.`local_name` = "hasSource"
                             WHERE `s`.`resource_id` = `v`.`resource_id`
+                                AND `s`.`property_id` = $hasSource
                         )
                     ORDER BY `v`.`resource_id`
                     SQL,
