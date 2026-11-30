@@ -2,6 +2,7 @@
 
 namespace DataTypeGeometry\Job;
 
+use Common\Job\Exception\RuntimeException;
 use Omeka\Job\AbstractJob;
 
 class IndexGeometries extends AbstractJob
@@ -52,11 +53,10 @@ class IndexGeometries extends AbstractJob
         $needAnnotate = strpos($processMode, 'annotations') === 0
             || in_array($processMode, ['cartography', 'fix selectors']);
         if ($needAnnotate && !$this->hasAnnotate()) {
-            $this->logger->err(
+            throw new RuntimeException(
                 'The task "{task}" requires the module Annotate.', // @translate
                 ['task' => $processMode]
             );
-            return;
         }
 
         switch ($processMode) {
@@ -259,18 +259,16 @@ class IndexGeometries extends AbstractJob
 
         $rdfValue = $easyMeta->propertyId('rdf:value');
         if (!$rdfValue) {
-            $this->logger->err(
+            throw new RuntimeException(
                 'The property "rdf:value" was not found. Reinstall vocabulary "rdf".' // @translate
             );
-            return;
         }
 
         $oaHasSelector = $easyMeta->propertyId('oa:hasSelector');
         if (!$oaHasSelector) {
-            $this->logger->err(
+            throw new RuntimeException(
                 'The property "oa:hasSelector" was not found. Reinstall vocabulary "OpenAnnotation".' // @translate
             );
-            return;
         }
 
         $defaultSrid = (int) $this->getServiceLocator()->get('Omeka\Settings')
@@ -547,10 +545,9 @@ class IndexGeometries extends AbstractJob
         $oaHasSource = $easyMeta->propertyId('oa:hasSource');
         $oaHasSelector = $easyMeta->propertyId('oa:hasSelector');
         if (!$rdfValue || !$oaHasSource || !$oaHasSelector) {
-            $this->logger->err(
+            throw new RuntimeException(
                 'The properties "rdf:value", "oa:hasSource" and "oa:hasSelector" are required.' // @translate
             );
-            return;
         }
 
         // The bounds are checked on the indexes, where the wkt is already

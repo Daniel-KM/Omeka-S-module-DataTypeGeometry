@@ -39,11 +39,10 @@ class ResolveCartographyFromTable extends AbstractJob
             ['slug' => $tableSlug]
         );
         if (!$tableId) {
-            $logger->err(
+            throw new \Common\Job\Exception\RuntimeException(
                 'Table "{table}" not found.', // @translate
                 ['table' => $tableSlug]
             );
-            return;
         }
 
         $propertyIds = (!$fromProperties || in_array('all', $fromProperties, true))
@@ -104,6 +103,7 @@ class ResolveCartographyFromTable extends AbstractJob
         $formatType = $customVocabId ? ('customvocab:' . $customVocabId) : 'literal';
 
         $created = 0;
+        $failed = 0;
         foreach ($rows as $row) {
             if ($this->shouldStop()) {
                 break;
@@ -151,6 +151,7 @@ class ResolveCartographyFromTable extends AbstractJob
                     'Cartography annotation failed for item #{item_id} ({code}): {message}', // @translate
                     ['item_id' => $row['item_id'], 'code' => $row['code'], 'message' => $e->getMessage()]
                 );
+                ++$failed;
             }
         }
 
@@ -158,6 +159,13 @@ class ResolveCartographyFromTable extends AbstractJob
             'Created {count} Cartography annotations from table "{table}".', // @translate
             ['count' => $created, 'table' => $tableSlug]
         );
+
+        if ($failed && !$created) {
+            throw new \Common\Job\Exception\RuntimeException(
+                'All the {count} Cartography annotations failed.', // @translate
+                ['count' => $failed]
+            );
+        }
     }
 
     protected function annotationExists(
