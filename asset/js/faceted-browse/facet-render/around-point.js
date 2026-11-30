@@ -3,7 +3,7 @@ FacetedBrowse.registerFacetApplyStateHandler('around_point', function(facet, fac
     thisFacet.find('select.around-point-value').val(facetState);
 });
 
-$(document).ready(function() {
+$(function() {
 
 const container = $('#container');
 

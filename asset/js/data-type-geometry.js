@@ -200,7 +200,7 @@
         }
     }
 
-    $(document).ready(function() {
+    $(function() {
 
         // Resource form.
 

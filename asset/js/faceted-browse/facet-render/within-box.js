@@ -3,7 +3,7 @@ FacetedBrowse.registerFacetApplyStateHandler('within_box', function(facet, facet
     thisFacet.find('select.within-box-value').val(facetState);
 });
 
-$(document).ready(function() {
+$(function() {
 
 const container = $('#container');
 
