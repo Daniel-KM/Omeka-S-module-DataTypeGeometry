@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: \n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-02 00:00+0000\n"
-"PO-Revision-Date: 2026-11-02 00:00+0000\n"
+"POT-Creation-Date: 2026-11-30 00:00+0000\n"
+"PO-Revision-Date: 2026-11-30 00:00+0000\n"
 "Last-Translator: Daniel Berthereau <Daniel.fr@Berthereau.net>\n"
 "Language-Team: \n"
 "Language: fr\n"
@@ -75,6 +75,11 @@ msgstr "Dans une zone"
 #: Module.php:477
 msgid "Within zone"
 msgstr "Dans la zone"
+
+#: src/DataType/Geography.php:58 src/DataType/Geography.php:60
+#: src/DataType/Geometry.php:47 src/DataType/Geometry.php:49
+msgid "Use geometry editor"
+msgstr "Utiliser l’éditeur de géométrie"
 
 #: src/Form/ConfigForm.php:235
 msgid "Geometries"
@@ -316,12 +321,12 @@ msgstr ""
 "La valeur « {value} » n’est pas gérée par le type de données "
 "« {data_type} » : utilisez une valeur par géométrie simple."
 
-#: src/Job/IndexGeometries.php:47
+#: src/Job/IndexGeometries.php:48
 msgid "Indexing geometries stopped: no mode selected."
 msgstr ""
 "L’indexation des géométries s’est arrêtée : aucun mode n’a été sélectionné."
 
-#: src/Job/IndexGeometries.php:56
+#: src/Job/IndexGeometries.php:57
 msgid "The task \"{task}\" requires the module Annotate."
 msgstr "La tâche « {task} » nécessite le module Annotate."
 
@@ -350,7 +355,7 @@ msgstr ""
 "La propriété « rdf:value » n’a pas été trouvée. Réinstaller le vocabulaire "
 "« rdf »."
 
-#: src/Job/IndexGeometries.php:271
+#: src/Job/IndexGeometries.php:270
 msgid ""
 "The property \"oa:hasSelector\" was not found. Reinstall vocabulary "
 "\"OpenAnnotation\"."
@@ -358,7 +363,7 @@ msgstr ""
 "La propriété « oa:hasSelector » n’a pas été trouvée. Réinstaller le "
 "vocabulaire « OpenAnnotation »."
 
-#: src/Job/IndexGeometries.php:320
+#: src/Job/IndexGeometries.php:318
 msgid ""
 "All geometric values for cartographic annotation targets were updated "
 "according to their type (describe or locate)."
@@ -366,33 +371,33 @@ msgstr ""
 "Toutes les valeurs géométriques des cibles d’annotation cartographique ont "
 "été mises à jour en fonction de leur type (décrire ou localiser)."
 
-#: src/Job/IndexGeometries.php:373
+#: src/Job/IndexGeometries.php:371
 msgid "Geometries were indexed for annotation targets."
 msgstr "Les géométries ont été indexées pour les cibles d’annotation."
 
-#: src/Job/IndexGeometries.php:405
+#: src/Job/IndexGeometries.php:403
 msgid "The values with issues are not indexed. Fix them, then reindex."
 msgstr ""
 "Les valeurs qui posent problème ne sont pas indexées. Corrigez-les, puis "
 "réindexez."
 
-#: src/Job/IndexGeometries.php:459
+#: src/Job/IndexGeometries.php:457
 msgid "There seems no issues in {data_type}."
 msgstr "Il ne semble pas y avoir de problème dans {data_type}."
 
-#: src/Job/IndexGeometries.php:486
+#: src/Job/IndexGeometries.php:484
 msgid "These {count} {data_type} have issues."
 msgstr "Ces {count} {data_type} ont des problèmes."
 
-#: src/Job/IndexGeometries.php:521
+#: src/Job/IndexGeometries.php:519
 msgid "{count} bad \"linestring()\" were replaced by \"point()\"."
 msgstr "{count} « linestring() » erronés ont été remplacés par « point() »."
 
-#: src/Job/IndexGeometries.php:526
+#: src/Job/IndexGeometries.php:524
 msgid "No bad \"linestring()\" found."
 msgstr "Aucune « linestring() » n’a été trouvé."
 
-#: src/Job/IndexGeometries.php:551
+#: src/Job/IndexGeometries.php:549
 msgid ""
 "The properties \"rdf:value\", \"oa:hasSource\" and \"oa:hasSelector\" are "
 "required."
@@ -400,11 +405,11 @@ msgstr ""
 "Les propriétés « rdf:value », « oa:hasSource » et « oa:hasSelector » sont "
 "nécessaires."
 
-#: src/Job/IndexGeometries.php:605
+#: src/Job/IndexGeometries.php:602
 msgid "No annotation target without selector found."
 msgstr "Aucune cible d’annotation sans sélecteur n’a été trouvée."
 
-#: src/Job/IndexGeometries.php:652
+#: src/Job/IndexGeometries.php:649
 msgid ""
 "The media was added as selector to {count} annotation targets drawn on an "
 "image: {ids}."
@@ -412,7 +417,7 @@ msgstr ""
 "Le média a été ajouté comme sélecteur à {count} cibles d’annotation "
 "dessinées sur une image : {ids}."
 
-#: src/Job/IndexGeometries.php:657
+#: src/Job/IndexGeometries.php:654
 msgid ""
 "These {count} annotations cannot be fixed automatically, since their source "
 "has no media or several ones: {ids}."
@@ -423,12 +428,16 @@ msgstr ""
 #: src/Job/ResolveCartographyFromTable.php:151
 msgid "Cartography annotation failed for item #{item_id} ({code}): {message}"
 msgstr ""
-"Échec de l'annotation cartographique pour le contenu #{item_id} ({code}): "
+"Échec de l’annotation cartographique pour le contenu #{item_id} ({code}): "
 "{message}"
 
-#: src/Job/ResolveCartographyFromTable.php:158
+#: src/Job/ResolveCartographyFromTable.php:159
 msgid "Created {count} Cartography annotations from table \"{table}\"."
 msgstr "Créés {count} annotations cartographiques depuis la table \"{table}\"."
+
+#: src/Job/ResolveCartographyFromTable.php:165
+msgid "All the {count} Cartography annotations failed."
+msgstr "Échec des {count} annotations cartographiques."
 
 #: src/Doctrine/PHP/Types/Geometry/Geometry.php:57
 #: src/Doctrine/PHP/Types/Geography/Geography.php:55
@@ -437,7 +446,7 @@ msgstr "Géométrie invalide."
 
 #: src/Doctrine/PHP/Types/Geometry/Geometry.php:181
 #: src/Doctrine/PHP/Types/Geography/Geography.php:168
-#: src/DataType/Geometry.php:61
+#: src/DataType/Geometry.php:75
 msgid "Empty geometry."
 msgstr "Géométrie vide."
 
@@ -638,12 +647,12 @@ msgid "Property where to copy markers"
 msgstr "Propriété où copier les marqueurs"
 
 #: src/Form/SearchFieldset.php:41 src/DataType/Geometry.php:23
-#: config/module.config.php:217 config/module.config.php:242
+#: config/module.config.php:219 config/module.config.php:251
 msgid "Geometry"
 msgstr "Géométrie"
 
 #: src/Form/SearchFieldset.php:42 src/DataType/Geography.php:34
-#: config/module.config.php:214 config/module.config.php:234
+#: config/module.config.php:216 config/module.config.php:243
 msgid "Geography"
 msgstr "Géographie"
 
@@ -724,11 +733,11 @@ msgstr "Dans une zone"
 msgid "Value must be valid coordinates (x and y)"
 msgstr "La valeur doit correspondre à des coordonnées valides (x et y)"
 
-#: src/DataType/GeometryCoordinates.php:125
+#: src/DataType/GeometryCoordinates.php:140
 msgid "Empty geometric coordinates."
 msgstr "Coordonnées géométriques vides."
 
-#: src/DataType/GeometryCoordinates.php:144
+#: src/DataType/GeometryCoordinates.php:159
 #, php-format
 msgid "Invalid geometric coordinates: %s"
 msgstr "Coordonnées géométrique invalides : %s"
@@ -752,11 +761,11 @@ msgstr "Coordonnées géographiques invalides : %s"
 msgid "Please enter a valid wkt for the geography."
 msgstr "Veuillez saisir un mot de passe valide pour la géographie."
 
-#: src/DataType/Geography.php:85
+#: src/DataType/Geography.php:92
 msgid "Empty geography."
 msgstr "Géographie vide."
 
-#: src/DataType/Geography.php:102
+#: src/DataType/Geography.php:109
 #, php-format
 msgid "Invalid geography: %s"
 msgstr "Géographie invalide : %s"
@@ -765,17 +774,17 @@ msgstr "Géographie invalide : %s"
 msgid "Geography / geometry"
 msgstr "Géographie / géometrie"
 
-#: src/DataType/Geometry.php:32 config/module.config.php:226
+#: src/DataType/Geometry.php:32 config/module.config.php:228
 msgid "Please enter a valid wkt for the geometry."
 msgstr "Veuillez saisir un wkt valide pour la géométrie."
 
-#: src/DataType/Geometry.php:78
+#: src/DataType/Geometry.php:92
 #, php-format
 msgid "Invalid geometry: %s"
 msgstr "Géométrie invalide : %s"
 
-#: src/DataType/GeometryPosition.php:27 config/module.config.php:216
-#: config/module.config.php:250
+#: src/DataType/GeometryPosition.php:27 config/module.config.php:218
+#: config/module.config.php:259
 msgid "Geometric position"
 msgstr "Position géométrique"
 
@@ -784,11 +793,11 @@ msgid "Value must be a valid integer position from the top left corner"
 msgstr ""
 "La valeur doit être un nombre entier valide à partir du coin supérieur gauche"
 
-#: src/DataType/GeometryPosition.php:130
+#: src/DataType/GeometryPosition.php:143
 msgid "Empty geometric position."
 msgstr "Position géométrique vide."
 
-#: src/DataType/GeometryPosition.php:149
+#: src/DataType/GeometryPosition.php:162
 #, php-format
 msgid "Invalid geometric position: %s"
 msgstr "Position géométrique invalide : %s"
@@ -845,39 +854,39 @@ msgstr ""
 msgid "Select a zone…"
 msgstr "Choisir une zone…"
 
-#: config/module.config.php:218
+#: config/module.config.php:220
 msgid "Please enter a latitude."
 msgstr "Veuillez saisir une latitude."
 
-#: config/module.config.php:219
+#: config/module.config.php:221
 msgid "Please enter a longitude."
 msgstr "Veuillez saisir une longitude."
 
-#: config/module.config.php:220
+#: config/module.config.php:222
 msgid "Please enter a radius."
 msgstr "Veuillez saisir un rayon."
 
-#: config/module.config.php:221
+#: config/module.config.php:223
 msgid "Please enter a valid latitude."
 msgstr "Veuillez saisir une latitude valide."
 
-#: config/module.config.php:222
+#: config/module.config.php:224
 msgid "Please enter a valid longitude."
 msgstr "Veuillez saisir une longitude valide."
 
-#: config/module.config.php:223
+#: config/module.config.php:225
 msgid "Please enter a valid radius."
 msgstr "Veuillez saisir un rayon valide."
 
-#: config/module.config.php:224
+#: config/module.config.php:226
 msgid "Please enter a valid radius in m."
 msgstr "Veuillez saisir un rayon valide en m."
 
-#: config/module.config.php:225
+#: config/module.config.php:227
 msgid "Please enter a valid radius in km."
 msgstr "Veuillez saisir un rayon valide en km."
 
-#: config/module.config.php:227
+#: config/module.config.php:229
 msgid ""
 "Multiple geometries and collections are not supported for a geography: use "
 "one value by geometry."
@@ -885,15 +894,31 @@ msgstr ""
 "Les géométries multiples et les collections ne sont pas gérées pour une "
 "géographie : utilisez une valeur par géométrie."
 
-#: config/module.config.php:228
+#: config/module.config.php:230
 msgid "Geometry collections are not supported: use one value by geometry."
 msgstr ""
 "Les collections de géométries ne sont pas gérées : utilisez une valeur par "
 "géométrie."
 
-#: config/module.config.php:229
+#: config/module.config.php:231
 msgid "Error in input."
 msgstr "Erreur de saisie."
+
+#: config/module.config.php:234
+msgid "Geometry editor"
+msgstr "Éditeur de géométrie"
+
+#: config/module.config.php:237
+msgid "The map could not be loaded."
+msgstr "La carte ne peut pas être chargée."
+
+#: config/module.config.php:238
+msgid ""
+"The current value is not a geometry this editor can read. Drawing will "
+"replace it."
+msgstr ""
+"L’éditeur ne peut pas lire la valeur comme une géométrie. Dessiner la forme "
+"la remplacera."
 
 msgid "Coordinates"
 msgstr "Coordonnées"
